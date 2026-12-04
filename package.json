@@ -4,12 +4,13 @@
   "description": "Laboratorio 3 · Desarrollo Web Avanzado · API de KromaEvents con autenticación, relaciones, reservas y despliegue",
   "main": "src/server.js",
   "scripts": {
-    "dev": "node --watch src/server.js",
+    "dev": "node --watch-path=src src/server.js",
     "start": "prisma migrate deploy && node src/server.js",
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
     "db:seed": "prisma db seed",
+    "db:seed:mongo": "node scripts/seed-agendas.js",
     "db:studio": "prisma studio",
     "test": "node --test"
   },

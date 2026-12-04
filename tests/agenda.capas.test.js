@@ -4,6 +4,7 @@ const { test, describe, afterEach, mock } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 const Agenda = require("../src/models/agenda");
+const agendaRepository = require("../src/repositories/agenda.repository");
 const agendaService = require("../src/services/agenda.service");
 const agendaController = require("../src/controllers/agenda.controller");
 const errorHandler = require("../src/middlewares/errorHandler");
@@ -18,10 +19,67 @@ const fakeRes = () => {
 
 afterEach(() => mock.restoreAll());
 
-describe("Servicio agenda.service", () => {
+describe("Repositorio agenda.repository", () => {
   test("create usa el modelo: Agenda.create(data)", async () => {
     const creado = { _id: "abc" };
     const spy = mock.method(Agenda, "create", async () => creado);
+    const data = { titulo: "Programa" };
+    assert.equal(await agendaRepository.create(data), creado);
+    assert.equal(spy.mock.calls[0].arguments[0], data);
+  });
+
+  test("findPage devuelve objetos planos (con el virtual), no documentos de Mongoose", async () => {
+    const doc = new Agenda({ eventoId: 4, titulo: "Programa", actividades: [{ hora: "19:00", titulo: "Apertura" }] });
+    const consulta = { sort: () => consulta, skip: () => consulta, limit: async () => [doc] };
+    const find = mock.method(Agenda, "find", () => consulta);
+    const [plano] = await agendaRepository.findPage({ filter: { eventoId: 4 }, sort: { createdAt: -1 }, skip: 0, limit: 10 });
+    assert.deepEqual(find.mock.calls[0].arguments[0], { eventoId: 4 });
+    assert.equal(plano instanceof Agenda, false);
+    assert.equal(plano.horario, "19:00 - 19:00");
+  });
+
+  test("update aplica los cambios con set() y guarda con save()", async () => {
+    const llamadas = [];
+    const agenda = { set: (c) => llamadas.push(["set", c]), save: async () => (llamadas.push(["save"]), agenda) };
+    assert.equal(await agendaRepository.update(agenda, { titulo: "Nuevo" }), agenda);
+    assert.deepEqual(llamadas, [["set", { titulo: "Nuevo" }], ["save"]]);
+  });
+
+  test("count usa countDocuments con el filtro recibido", async () => {
+    const spy = mock.method(Agenda, "countDocuments", async () => 7);
+    assert.equal(await agendaRepository.count({ tipo: "taller" }), 7);
+    assert.deepEqual(spy.mock.calls[0].arguments[0], { tipo: "taller" });
+  });
+
+  test("statsByEvento agrupa con aggregate por tipo", async () => {
+    const spy = mock.method(Agenda, "aggregate", async () => []);
+    await agendaRepository.statsByEvento(4);
+    const [match, group] = spy.mock.calls[0].arguments[0];
+    assert.deepEqual(match, { $match: { eventoId: 4 } });
+    assert.equal(group.$group._id, "$tipo");
+  });
+
+  test("TIPOS sale del enum del esquema (no se repite la lista)", () => {
+    assert.deepEqual(agendaRepository.TIPOS, ["concierto", "taller", "feria", "conferencia"]);
+    assert.equal(agendaRepository.TIPOS, Agenda.schema.path("tipo").enumValues);
+  });
+
+  test("remove borra el documento ya cargado con deleteOne()", async () => {
+    let llamado = false;
+    await agendaRepository.remove({ deleteOne: async () => (llamado = true) });
+    assert.ok(llamado);
+  });
+
+  test("el esquema declara el índice compuesto { eventoId: 1, createdAt: -1 }", () => {
+    const indices = Agenda.schema.indexes().map(([campos]) => campos);
+    assert.ok(indices.some((c) => c.eventoId === 1 && c.createdAt === -1));
+  });
+});
+
+describe("Servicio agenda.service", () => {
+  test("create usa el repositorio, no el modelo", async () => {
+    const creado = { _id: "abc" };
+    const spy = mock.method(agendaRepository, "create", async () => creado);
     const data = { titulo: "Programa" };
     assert.equal(await agendaService.create(data), creado);
     assert.equal(spy.mock.callCount(), 1);
@@ -29,10 +87,17 @@ describe("Servicio agenda.service", () => {
   });
 
   test("create deja pasar el ValidationError del modelo", async () => {
-    mock.method(Agenda, "create", async () => {
+    mock.method(agendaRepository, "create", async () => {
       throw new mongoose.Error.ValidationError();
     });
     await assert.rejects(agendaService.create({}), { name: "ValidationError" });
+  });
+
+  test("ningún servicio hace require de ../models", () => {
+    const fs = require("node:fs");
+    const path = require("node:path");
+    const dir = path.join(__dirname, "../src/services");
+    for (const f of fs.readdirSync(dir)) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), "utf8"), /require\("\.\.\/models/);
   });
 });
 

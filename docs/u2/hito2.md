@@ -20,7 +20,7 @@
 |---|---|---|---|---|---|
 | Agenda → Actividades | 1:N (pocas: 3 a 15 por evento) | Sí, siempre se muestra la agenda completa | Poco (solo ajustes de hora) | No, un evento tiene un número acotado de actividades | Embebida (`actividades[]`) |
 | Actividad ↔ Ponente | N:M (un ponente participa en varios eventos y un evento tiene varios ponentes) | A veces (solo el nombre en la agenda) | Sí, la biografía y las redes se actualizan | Sí, el catálogo de ponentes crece con cada evento | Referenciada (`actividades[].ponenteId` → `ponentes`) |
-| Agenda → Evento (PostgreSQL) | 1:1 | No desde Mongo; el evento se lee con Prisma | Sí (cupos y precio cambian con cada reserva) | No | Referenciada por id (`eventoId`, sin copiar datos) |
+| Agenda → Evento (PostgreSQL) | N:1 (un evento tiene una o varias agendas: una por día, escenario o bloque, p. ej. un festival con escenario principal y talleres en paralelo) | No desde Mongo; el evento se lee con Prisma | Sí (cupos y precio cambian con cada reserva) | No (pocas por evento) | Referenciada por id (`eventoId`, sin copiar datos) |
 
 ## 3. ER de MongoDB
 
@@ -29,7 +29,7 @@ Lo embebido se dibuja DENTRO de la entidad (`campo[]`); lo referenciado, como ca
 ```mermaid
 erDiagram
     AGENDAS }o--o{ PONENTES : "actividades[].ponenteId"
-    AGENDAS |o--|| EVENTO_POSTGRESQL : "eventoId"
+    AGENDAS }o--|| EVENTO_POSTGRESQL : "eventoId"
     AGENDAS {
         ObjectId _id PK
         int eventoId "id del evento en PostgreSQL"

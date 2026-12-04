@@ -1,6 +1,5 @@
-const Agenda = require("../models/agenda");
+const agendaRepository = require("../repositories/agenda.repository");
 
-// El SERVICIO usa el modelo (models/ no reemplaza a services/)
-const create = async (data) => Agenda.create(data);
+const create = async (data) => agendaRepository.create(data);
 
 module.exports = { create };
