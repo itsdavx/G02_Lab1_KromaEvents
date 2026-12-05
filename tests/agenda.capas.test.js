@@ -172,8 +172,8 @@ describe("Middleware de Express errorHandler", () => {
 describe("Rutas", () => {
   test("agenda.routes declara POST / hacia el controlador", () => {
     const router = require("../src/routes/agenda.routes");
-    const capa = router.stack.find((l) => l.route?.path === "/");
-    assert.ok(capa.route.methods.post);
+    const capa = router.stack.find((l) => l.route?.path === "/" && l.route.methods.post);
+    assert.ok(capa);
     assert.equal(capa.route.stack.at(-1).handle, agendaController.create);
   });
 
