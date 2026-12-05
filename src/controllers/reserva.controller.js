@@ -1,11 +1,5 @@
 const reservaService = require("../services/reserva.service");
-const HttpError = require("../utils/httpError");
-
-const parseId = (req) => {
-  const id = Number.parseInt(req.params.id, 10);
-  if (Number.isNaN(id)) throw new HttpError(400, "El id debe ser numérico");
-  return id;
-};
+const parseId = require("../utils/parseId");
 
 // POST /api/reservas → crea las reservas del usuario autenticado
 const create = async (req, res, next) => {

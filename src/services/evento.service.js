@@ -1,5 +1,6 @@
 const prisma = require("../db/prisma");
 const HttpError = require("../utils/httpError");
+const agendaRepository = require("../repositories/agenda.repository");
 
 // SERVICIO (Lab 2): misma interfaz que en el Lab 1, pero ahora persiste con Prisma.
 // El modelo ya no es un archivo .js: es el model Evento de prisma/schema.prisma.
@@ -81,6 +82,7 @@ const update = async (id, data) => {
 const remove = async (id) => {
   const { count } = await prisma.evento.deleteMany({ where: { id } });
   if (count === 0) throw new HttpError(404, "Evento no encontrado");
+  await agendaRepository.deleteManyByEventoId(id);
 };
 
 const createMany = (items) =>

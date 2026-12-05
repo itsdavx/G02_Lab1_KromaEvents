@@ -8,7 +8,7 @@
 |---|---|---|---|
 | GET | `/api/agendas` | No | 200 · 400 |
 | GET | `/api/agendas/:id` | No | 200 · 400 · 404 |
-| POST | `/api/agendas` | No (el hito 6 agrega el token) | 201 · 400 |
+| POST | `/api/agendas` | Sí (JWT) | 201 · 400 · 401 · 404 |
 | PATCH | `/api/agendas/:id` | Sí (JWT, autor o ADMIN) | 200 · 400 · 401 · 403 · 404 |
 | DELETE | `/api/agendas/:id` | Sí (JWT, autor o ADMIN) | 204 · 400 · 401 · 403 · 404 |
 

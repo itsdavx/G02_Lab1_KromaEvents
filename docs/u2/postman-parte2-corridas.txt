@@ -1,0 +1,276 @@
+===== Corrida 1
+Refer:https://learning.postman.com/docs/postman-cli/postman-cli-options/#postman-login
+Running your collection...
+postman
+G02_LabU2_Parte2
+Folder 0 · Preparación
+Sub-folder 01 · Login ADMIN → guarda token
+  POST http://localhost:3100/api/auth/login [200 OK, 408 B, 129 ms]
+  Pass  200 con token
+  -
+  | 'Using "CryptoJS" is deprecated. Use global "crypto" o
+  | bject instead.'
+  -
+Sub-folder 02 · Login USER (no es autor) → guarda tokenUsuario
+  POST http://localhost:3100/api/auth/login [200 OK, 407 B, 115 ms]
+  Pass  200
+Sub-folder 03 · Crear evento temporal en PostgreSQL → guarda padreId
+  POST http://localhost:3100/api/eventos [201 Created, 452 B, 12 ms]
+  Pass  201: evento creado en PostgreSQL
+Sub-folder 04 · Buscar un evento con reservas → guarda eventoConReservas
+  GET http://localhost:3100/api/admin/reservas?limit=1 [200 OK, 615 B, 11 ms]
+  Pass  200 y hay al menos una reserva
+Folder Hito 6 · Crear validando PostgreSQL
+Sub-folder 05 · POST sin token → 401
+  POST http://localhost:3100/api/agendas [401 Unauthorized, 288 B, 4 ms]
+  Pass  401
+Sub-folder 06 · POST con evento inexistente en PostgreSQL → 404
+  POST http://localhost:3100/api/agendas [404 Not Found, 274 B, 8 ms]
+  Pass  404
+  Pass  mismo mensaje que el resto de la API: Evento no encontrado
+Sub-folder 07 · POST con datos inválidos → 400 (no consulta PostgreSQL)
+  POST http://localhost:3100/api/agendas [400 Bad Request, 453 B, 5 ms]
+  Pass  400 con un mensaje por campo
+Sub-folder 08 · POST válido → 201 (guarda id; el usuario sale del token)
+  POST http://localhost:3100/api/agendas [201 Created, 685 B, 6 ms]
+  Pass  201
+  Pass  creadoPor es el usuario del token aunque el body envíe otro
+  Pass  guarda el eventoId de PostgreSQL, el virtual horario y el pre('validate')
+Sub-folder 09 · POST segunda agenda del mismo evento → 201 (guarda id2)
+  POST http://localhost:3100/api/agendas [201 Created, 680 B, 9 ms]
+  Pass  201
+Folder Hito 4 · CRUD, filtros, orden y paginación
+Sub-folder 10 · Lista paginada
+  GET http://localhost:3100/api/agendas?page=1&limit=2 [200 OK, 1.45 KB, 10 ms]
+  Pass  200
+  Pass  forma { data, total, page, limit, pages }
+  Pass  respeta limit
+  Pass  pages = ceil(total / limit)
+Sub-folder 11 · Filtro por igualdad + orden (+ evento unido de PostgreSQL)
+  GET http://localhost:3100/api/agendas?eventoId=191&sort=-createdAt [200 OK, 1.44 KB, 12 ms]
+  Pass  200 y total 2
+  Pass  todos cumplen el filtro
+  Pass  vienen ordenados por createdAt descendente
+  Pass  cada agenda trae su evento de PostgreSQL
+Sub-folder 12 · Filtro por rango + texto + orden por título
+  GET http://localhost:3100/api/agendas?eventoId=191&edadMin=10&edadMax=15&q=postman&sort=titulo [200 OK, 879 B, 6 ms]
+  Pass  200 y solo el taller (edadMinima 12)
+  Pass  cumplen el rango y el texto
+Sub-folder 13 · Orden no permitido → 400
+  GET http://localhost:3100/api/agendas?sort=campoQueNoExiste [400 Bad Request, 339 B, 5 ms]
+  Pass  400
+Sub-folder 14 · Página inválida → 400
+  GET http://localhost:3100/api/agendas?page=0 [400 Bad Request, 287 B, 3 ms]
+  Pass  400
+Sub-folder 15 · limit mayor al máximo (50) → 400
+  GET http://localhost:3100/api/agendas?limit=100 [400 Bad Request, 289 B, 3 ms]
+  Pass  400
+Sub-folder 16 · Buscar por id → 200
+  GET http://localhost:3100/api/agendas/6b1358c92d6b95bf8b3f629a [200 OK, 680 B, 5 ms]
+  Pass  200 y es la agenda creada
+Sub-folder 17 · Id mal formado → 400
+  GET http://localhost:3100/api/agendas/abc [400 Bad Request, 283 B, 4 ms]
+  Pass  400
+Sub-folder 18 · Id inexistente → 404
+  GET http://localhost:3100/api/agendas/64b000000000000000000000 [404 Not Found, 274 B, 7 ms]
+  Pass  404
+Sub-folder 19 · PATCH válido → 200 (lista blanca)
+  PATCH http://localhost:3100/api/agendas/6b1358c92d6b95bf8b3f629a [200 OK, 679 B, 14 ms]
+  Pass  200
+  Pass  cambia el campo editable
+  Pass  un campo fuera de la lista blanca no cambió
+Sub-folder 20 · PATCH inválido → 400
+  PATCH http://localhost:3100/api/agendas/6b1358c92d6b95bf8b3f629a [400 Bad Request, 383 B, 12 ms]
+  Pass  400
+Sub-folder 21 · PATCH de otro usuario (no es autor) → 403
+  PATCH http://localhost:3100/api/agendas/6b1358c92d6b95bf8b3f629a [403 Forbidden, 317 B, 6 ms]
+  Pass  403
+Folder Hito 6 · Consulta unida y borrado
+Sub-folder 22 · Evento (PostgreSQL) + resumen aggregate + agendas paginadas (MongoDB)
+  GET http://localhost:3100/api/eventos/191/agendas?page=1&limit=10 [200 OK, 1.49 KB, 8 ms]
+  Pass  200
+  Pass  trae el evento de PostgreSQL
+  Pass  trae el resumen del aggregate
+  Pass  trae los documentos de MongoDB
+  Pass  paginado como /eventos/:id/resenas: total, page, limit y pages
+Sub-folder 23 · Padre inexistente → 404
+  GET http://localhost:3100/api/eventos/999999/agendas [404 Not Found, 274 B, 4 ms]
+  Pass  404
+Sub-folder 24 · Borrar agenda → 204
+  DELETE http://localhost:3100/api/agendas/6b1358c92d6b95bf8b3f629a [204 No Content, 134 B, 11 ms]
+  Pass  200 o 204
+Sub-folder 25 · Ya no existe → 404
+  GET http://localhost:3100/api/agendas/6b1358c92d6b95bf8b3f629a [404 Not Found, 274 B, 5 ms]
+  Pass  404
+Sub-folder 26 · Borrar evento con reservas → 409 (PostgreSQL rechaza primero)
+  DELETE http://localhost:3100/api/eventos/187 [409 Conflict, 301 B, 13 ms]
+  Pass  409
+Sub-folder 27 · Tras el 409, sus agendas siguen en MongoDB
+  GET http://localhost:3100/api/eventos/187/agendas [200 OK, 5.61 KB, 25 ms]
+  Pass  200 y el evento sigue existiendo
+Sub-folder 28 · Borrar el evento temporal → 204 (y sus agendas en MongoDB)
+  DELETE http://localhost:3100/api/eventos/191 [204 No Content, 134 B, 18 ms]
+  Pass  204
+Sub-folder 29 · Sin agendas huérfanas del evento borrado
+  GET http://localhost:3100/api/agendas?eventoId=191 [200 OK, 286 B, 8 ms]
+  Pass  total 0: la segunda agenda también se borró
+Sub-folder 30 · La agenda id2 ya no existe → 404
+  GET http://localhost:3100/api/agendas/6b1358c92d6b95bf8b3f629b [404 Not Found, 274 B, 9 ms]
+  Pass  404
+----------------------------------------------------------------------
+|                         |            executed |             failed |
+--------------------------+---------------------+---------------------
+|              iterations |                   1 |                  0 |
+--------------------------+---------------------+---------------------
+|                requests |                  30 |                  0 |
+--------------------------+---------------------+---------------------
+|            test-scripts |                  30 |                  0 |
+--------------------------+---------------------+---------------------
+|      prerequest-scripts |                   1 |                  0 |
+--------------------------+---------------------+---------------------
+|              assertions |                  46 |                  0 |
+----------------------------------------------------------------------
+| total run duration: 2.9 s                                          |
+----------------------------------------------------------------------
+| total data received: 13.25 KB (approx)                             |
+----------------------------------------------------------------------
+| average response time: 16 ms [min: 3 ms, max: 129 ms, s.d.: 28 ms] |
+----------------------------------------------------------------------
+===== Corrida 2
+Refer:https://learning.postman.com/docs/postman-cli/postman-cli-options/#postman-login
+Running your collection...
+postman
+G02_LabU2_Parte2
+Folder 0 · Preparación
+Sub-folder 01 · Login ADMIN → guarda token
+  POST http://localhost:3100/api/auth/login [200 OK, 408 B, 107 ms]
+  Pass  200 con token
+  -
+  | 'Using "CryptoJS" is deprecated. Use global "crypto" o
+  | bject instead.'
+  -
+Sub-folder 02 · Login USER (no es autor) → guarda tokenUsuario
+  POST http://localhost:3100/api/auth/login [200 OK, 407 B, 102 ms]
+  Pass  200
+Sub-folder 03 · Crear evento temporal en PostgreSQL → guarda padreId
+  POST http://localhost:3100/api/eventos [201 Created, 452 B, 9 ms]
+  Pass  201: evento creado en PostgreSQL
+Sub-folder 04 · Buscar un evento con reservas → guarda eventoConReservas
+  GET http://localhost:3100/api/admin/reservas?limit=1 [200 OK, 615 B, 10 ms]
+  Pass  200 y hay al menos una reserva
+Folder Hito 6 · Crear validando PostgreSQL
+Sub-folder 05 · POST sin token → 401
+  POST http://localhost:3100/api/agendas [401 Unauthorized, 288 B, 3 ms]
+  Pass  401
+Sub-folder 06 · POST con evento inexistente en PostgreSQL → 404
+  POST http://localhost:3100/api/agendas [404 Not Found, 274 B, 7 ms]
+  Pass  404
+  Pass  mismo mensaje que el resto de la API: Evento no encontrado
+Sub-folder 07 · POST con datos inválidos → 400 (no consulta PostgreSQL)
+  POST http://localhost:3100/api/agendas [400 Bad Request, 453 B, 4 ms]
+  Pass  400 con un mensaje por campo
+Sub-folder 08 · POST válido → 201 (guarda id; el usuario sale del token)
+  POST http://localhost:3100/api/agendas [201 Created, 685 B, 8 ms]
+  Pass  201
+  Pass  creadoPor es el usuario del token aunque el body envíe otro
+  Pass  guarda el eventoId de PostgreSQL, el virtual horario y el pre('validate')
+Sub-folder 09 · POST segunda agenda del mismo evento → 201 (guarda id2)
+  POST http://localhost:3100/api/agendas [201 Created, 680 B, 6 ms]
+  Pass  201
+Folder Hito 4 · CRUD, filtros, orden y paginación
+Sub-folder 10 · Lista paginada
+  GET http://localhost:3100/api/agendas?page=1&limit=2 [200 OK, 1.45 KB, 9 ms]
+  Pass  200
+  Pass  forma { data, total, page, limit, pages }
+  Pass  respeta limit
+  Pass  pages = ceil(total / limit)
+Sub-folder 11 · Filtro por igualdad + orden (+ evento unido de PostgreSQL)
+  GET http://localhost:3100/api/agendas?eventoId=192&sort=-createdAt [200 OK, 1.44 KB, 17 ms]
+  Pass  200 y total 2
+  Pass  todos cumplen el filtro
+  Pass  vienen ordenados por createdAt descendente
+  Pass  cada agenda trae su evento de PostgreSQL
+Sub-folder 12 · Filtro por rango + texto + orden por título
+  GET http://localhost:3100/api/agendas?eventoId=192&edadMin=10&edadMax=15&q=postman&sort=titulo [200 OK, 879 B, 7 ms]
+  Pass  200 y solo el taller (edadMinima 12)
+  Pass  cumplen el rango y el texto
+Sub-folder 13 · Orden no permitido → 400
+  GET http://localhost:3100/api/agendas?sort=campoQueNoExiste [400 Bad Request, 339 B, 3 ms]
+  Pass  400
+Sub-folder 14 · Página inválida → 400
+  GET http://localhost:3100/api/agendas?page=0 [400 Bad Request, 287 B, 3 ms]
+  Pass  400
+Sub-folder 15 · limit mayor al máximo (50) → 400
+  GET http://localhost:3100/api/agendas?limit=100 [400 Bad Request, 289 B, 2 ms]
+  Pass  400
+Sub-folder 16 · Buscar por id → 200
+  GET http://localhost:3100/api/agendas/6b1358ce2d6b95bf8b3f629e [200 OK, 680 B, 5 ms]
+  Pass  200 y es la agenda creada
+Sub-folder 17 · Id mal formado → 400
+  GET http://localhost:3100/api/agendas/abc [400 Bad Request, 283 B, 5 ms]
+  Pass  400
+Sub-folder 18 · Id inexistente → 404
+  GET http://localhost:3100/api/agendas/64b000000000000000000000 [404 Not Found, 274 B, 9 ms]
+  Pass  404
+Sub-folder 19 · PATCH válido → 200 (lista blanca)
+  PATCH http://localhost:3100/api/agendas/6b1358ce2d6b95bf8b3f629e [200 OK, 679 B, 10 ms]
+  Pass  200
+  Pass  cambia el campo editable
+  Pass  un campo fuera de la lista blanca no cambió
+Sub-folder 20 · PATCH inválido → 400
+  PATCH http://localhost:3100/api/agendas/6b1358ce2d6b95bf8b3f629e [400 Bad Request, 383 B, 9 ms]
+  Pass  400
+Sub-folder 21 · PATCH de otro usuario (no es autor) → 403
+  PATCH http://localhost:3100/api/agendas/6b1358ce2d6b95bf8b3f629e [403 Forbidden, 317 B, 8 ms]
+  Pass  403
+Folder Hito 6 · Consulta unida y borrado
+Sub-folder 22 · Evento (PostgreSQL) + resumen aggregate + agendas paginadas (MongoDB)
+  GET http://localhost:3100/api/eventos/192/agendas?page=1&limit=10 [200 OK, 1.49 KB, 13 ms]
+  Pass  200
+  Pass  trae el evento de PostgreSQL
+  Pass  trae el resumen del aggregate
+  Pass  trae los documentos de MongoDB
+  Pass  paginado como /eventos/:id/resenas: total, page, limit y pages
+Sub-folder 23 · Padre inexistente → 404
+  GET http://localhost:3100/api/eventos/999999/agendas [404 Not Found, 274 B, 7 ms]
+  Pass  404
+Sub-folder 24 · Borrar agenda → 204
+  DELETE http://localhost:3100/api/agendas/6b1358ce2d6b95bf8b3f629e [204 No Content, 134 B, 7 ms]
+  Pass  200 o 204
+Sub-folder 25 · Ya no existe → 404
+  GET http://localhost:3100/api/agendas/6b1358ce2d6b95bf8b3f629e [404 Not Found, 274 B, 5 ms]
+  Pass  404
+Sub-folder 26 · Borrar evento con reservas → 409 (PostgreSQL rechaza primero)
+  DELETE http://localhost:3100/api/eventos/187 [409 Conflict, 301 B, 9 ms]
+  Pass  409
+Sub-folder 27 · Tras el 409, sus agendas siguen en MongoDB
+  GET http://localhost:3100/api/eventos/187/agendas [200 OK, 5.61 KB, 19 ms]
+  Pass  200 y el evento sigue existiendo
+Sub-folder 28 · Borrar el evento temporal → 204 (y sus agendas en MongoDB)
+  DELETE http://localhost:3100/api/eventos/192 [204 No Content, 134 B, 13 ms]
+  Pass  204
+Sub-folder 29 · Sin agendas huérfanas del evento borrado
+  GET http://localhost:3100/api/agendas?eventoId=192 [200 OK, 286 B, 6 ms]
+  Pass  total 0: la segunda agenda también se borró
+Sub-folder 30 · La agenda id2 ya no existe → 404
+  GET http://localhost:3100/api/agendas/6b1358ce2d6b95bf8b3f629f [404 Not Found, 274 B, 6 ms]
+  Pass  404
+----------------------------------------------------------------------
+|                         |            executed |             failed |
+--------------------------+---------------------+---------------------
+|              iterations |                   1 |                  0 |
+--------------------------+---------------------+---------------------
+|                requests |                  30 |                  0 |
+--------------------------+---------------------+---------------------
+|            test-scripts |                  30 |                  0 |
+--------------------------+---------------------+---------------------
+|      prerequest-scripts |                   1 |                  0 |
+--------------------------+---------------------+---------------------
+|              assertions |                  46 |                  0 |
+----------------------------------------------------------------------
+| total run duration: 2.9 s                                          |
+----------------------------------------------------------------------
+| total data received: 13.25 KB (approx)                             |
+----------------------------------------------------------------------
+| average response time: 14 ms [min: 2 ms, max: 107 ms, s.d.: 24 ms] |
+----------------------------------------------------------------------

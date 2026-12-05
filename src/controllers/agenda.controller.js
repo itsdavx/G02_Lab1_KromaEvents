@@ -1,4 +1,5 @@
 const agendaService = require("../services/agenda.service");
+const parseId = require("../utils/parseId");
 
 const list = async (req, res, next) => {
   try {
@@ -33,12 +34,20 @@ const remove = async (req, res, next) => {
   }
 };
 
-const create = async (req, res, next) => {
+const listByEvento = async (req, res, next) => {
   try {
-    res.status(201).json(await agendaService.create(req.body ?? {}));
+    res.json(await agendaService.listByEvento(parseId(req), req.query));
   } catch (err) {
     next(err);
   }
 };
 
-module.exports = { list, getById, update, remove, create };
+const create = async (req, res, next) => {
+  try {
+    res.status(201).json(await agendaService.create(req.user, req.body ?? {}));
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { list, getById, update, remove, create, listByEvento };

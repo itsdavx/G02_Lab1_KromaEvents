@@ -1,19 +1,26 @@
 // Prueba de integración (hito 3): POST /api/agendas contra MongoDB real (docker compose up -d mongo)
 // Usa una base aparte (kromaevents_test) que se borra al terminar. Si Mongo no responde, se omite.
 require("dotenv").config();
-const { test, describe, before, after } = require("node:test");
+const { test, describe, before, after, mock } = require("node:test");
 const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
+const jwt = require("jsonwebtoken");
 const app = require("../src/app");
+const eventoRepository = require("../src/repositories/evento.repository");
 
 let server;
 let baseUrl;
 let sinMongo = false;
 
-const post = async (body) => {
+process.env.JWT_SECRET ??= "secreto-de-prueba";
+const token = () => jwt.sign({ id: 3, role: "USER" }, process.env.JWT_SECRET);
+
+const post = async (body, { auth = true } = {}) => {
+  const headers = { "Content-Type": "application/json" };
+  if (auth) headers.Authorization = `Bearer ${token()}`;
   const res = await fetch(`${baseUrl}/api/agendas`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: typeof body === "string" ? body : JSON.stringify(body),
   });
   return { status: res.status, body: await res.json() };
@@ -26,6 +33,7 @@ before(async () => {
     sinMongo = true;
     return;
   }
+  mock.method(eventoRepository, "findById", async (id) => (id === 4 ? { id: 4, nombre: "Noche de Jazz KromaEvents" } : null));
   server = app.listen(0);
   baseUrl = `http://localhost:${server.address().port}`;
 });
@@ -57,6 +65,7 @@ describe("POST /api/agendas (MongoDB real)", () => {
     assert.match(body._id, /^[a-f0-9]{24}$/);
     assert.equal(body.horario, "19:00 - 21:30");
     assert.deepEqual(body.etiquetas, ["jazz"]);
+    assert.equal(body.creadoPor, 3);
 
     // Quedó guardado en la colección agendas, sin el virtual
     const guardado = await mongoose.connection.collection("agendas").findOne({ _id: new mongoose.Types.ObjectId(body._id) });
@@ -87,6 +96,26 @@ describe("POST /api/agendas (MongoDB real)", () => {
     assert.equal(status, 400);
     const campos = body.errors.map((e) => e.campo).sort();
     assert.deepEqual(campos, ["actividades.0.hora", "contacto", "edadMinima", "tipo", "titulo"]);
+  });
+
+  test("401: sin token no llega al servicio", async (t) => {
+    if (sinMongo) return t.skip("MongoDB no está disponible");
+    const { status } = await post({}, { auth: false });
+    assert.equal(status, 401);
+  });
+
+  test("404: el evento no existe en PostgreSQL y no se guarda nada", async (t) => {
+    if (sinMongo) return t.skip("MongoDB no está disponible");
+    const antes = await mongoose.connection.collection("agendas").countDocuments();
+    const { status } = await post({
+      eventoId: 999999,
+      titulo: "Programa sin evento",
+      tipo: "taller",
+      contacto: "taller@kromaevents.com",
+      actividades: [{ hora: "10:00", titulo: "Bienvenida" }],
+    });
+    assert.equal(status, 404);
+    assert.equal(await mongoose.connection.collection("agendas").countDocuments(), antes);
   });
 
   test("400: JSON mal formado (errorHandler de la Unidad 1)", async (t) => {

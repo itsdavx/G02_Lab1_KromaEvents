@@ -6,7 +6,7 @@ const router = Router();
 
 router.get("/", agendaController.list);
 router.get("/:id", agendaController.getById);
-router.post("/", agendaController.create);
+router.post("/", authenticateToken, agendaController.create);
 router.patch("/:id", authenticateToken, agendaController.update);
 router.delete("/:id", authenticateToken, agendaController.remove);
 

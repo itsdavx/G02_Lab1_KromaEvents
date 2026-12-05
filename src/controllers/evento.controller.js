@@ -1,14 +1,8 @@
 const eventoService = require("../services/evento.service");
 const HttpError = require("../utils/httpError");
+const parseId = require("../utils/parseId");
 
 // Controlador: delega en el servicio y responde con el código HTTP; los errores van a errorHandler
-
-// Convierte :id a número; 400 si no es numérico
-const parseId = (req) => {
-  const id = Number.parseInt(req.params.id, 10);
-  if (Number.isNaN(id)) throw new HttpError(400, "El id debe ser numérico");
-  return id;
-};
 
 // GET / → 200
 const list = async (req, res, next) => {
