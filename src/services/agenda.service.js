@@ -5,6 +5,7 @@ const HttpError = require("../utils/httpError");
 const SORT_PERMITIDOS = ["createdAt", "titulo", "edadMinima", "eventoId"];
 const LIMIT_DEFAULT = 10;
 const LIMIT_MAX = 50;
+const EDITABLES = ["titulo", "tipo", "edadMinima", "contacto", "actividades", "etiquetas"];
 
 const entero = (valor, nombre, { min, max } = {}) => {
   if (!/^\d+$/.test(String(valor))) throw new HttpError(400, `${nombre} debe ser un número entero`);
@@ -74,6 +75,32 @@ const list = async (query) => {
   return { data: await unirEventos(agendas), total, page, limit, pages: Math.ceil(total / limit) };
 };
 
+const getById = async (id) => {
+  const agenda = await agendaRepository.findById(id);
+  if (!agenda) throw new HttpError(404, "Agenda no encontrada");
+  return agenda;
+};
+
+const verificarAutor = (agenda, user) => {
+  if (agenda.creadoPor !== user.id && user.role !== "ADMIN")
+    throw new HttpError(403, "Solo quien creó la agenda o un administrador puede modificarla");
+};
+
+const update = async (user, id, data) => {
+  const cambios = Object.fromEntries(EDITABLES.filter((k) => data[k] !== undefined).map((k) => [k, data[k]]));
+  if (Object.keys(cambios).length === 0)
+    throw new HttpError(400, `Envíe al menos un campo editable: ${EDITABLES.join(", ")}`);
+  const agenda = await getById(id);
+  verificarAutor(agenda, user);
+  return agendaRepository.update(agenda, cambios);
+};
+
+const remove = async (user, id) => {
+  const agenda = await getById(id);
+  verificarAutor(agenda, user);
+  await agendaRepository.remove(agenda);
+};
+
 const create = async (data) => agendaRepository.create(data);
 
-module.exports = { buildQuery, list, create };
+module.exports = { buildQuery, list, getById, update, remove, create };

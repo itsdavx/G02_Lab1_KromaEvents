@@ -8,9 +8,11 @@
 |---|---|---|---|
 | GET | `/api/agendas` | No | 200 · 400 |
 | GET | `/api/agendas/:id` | No | 200 · 400 · 404 |
-| POST | `/api/agendas` | | 201 · 400 |
-| PATCH | `/api/agendas/:id` | | 200 · 400 · 404 |
-| DELETE | `/api/agendas/:id` | | |
+| POST | `/api/agendas` | No (el hito 6 agrega el token) | 201 · 400 |
+| PATCH | `/api/agendas/:id` | Sí (JWT, autor o ADMIN) | 200 · 400 · 401 · 403 · 404 |
+| DELETE | `/api/agendas/:id` | Sí (JWT, autor o ADMIN) | 204 · 400 · 401 · 403 · 404 |
+
+`GET /:id` responde 400 si el id no es un ObjectId válido: Mongoose lanza `CastError` al convertir el id, antes de enviar la consulta, y el `errorHandler` de la Unidad 2 (hito 3) ya lo traduce a 400; no se repite esa validación en el servicio. Si el id es válido pero no existe → 404. `DELETE /:id` borra el mismo documento que cargó para revisar el autor (`deleteOne()`), sin buscarlo otra vez. `PATCH /:id` busca con `findById` y el repositorio aplica solo los campos de la lista blanca con `set()` y guarda con `save()` (`agendaRepository.update`), así corren las validaciones del esquema, el `pre("validate")` y se actualiza `updatedAt`.
 
 ## 2. Parámetros de la lista
 
@@ -30,7 +32,7 @@ Errores 400: `page` o `limit` que no son enteros positivos, `limit > 50`, `sort`
 
 A diferencia de las listas de la Unidad 1 (`/api/admin/reservas`, `/api/eventos/buscar`, `/api/eventos/:id/resenas`, que con `toInt` cambian en silencio un `page` o `limit` inválido por el valor por defecto), aquí se responde 400, como pide el hito 4: el cliente se entera de que pidió algo que no existe.
 
-Campos que se pueden cambiar con `PATCH` (lista blanca): ____
+Campos que se pueden cambiar con `PATCH` (lista blanca): `titulo`, `tipo`, `edadMinima`, `contacto`, `actividades`, `etiquetas`. Los demás (`eventoId`, `creadoPor`, `_id`, `createdAt`) se ignoran; si no llega ningún campo editable → 400, y si un valor rompe una validación del esquema → 400 con un mensaje por campo.
 
 ## 3. Índice
 
