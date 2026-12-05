@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 const validator = require("validator");
 
-// Hito 3 · MODELO de la colección agendas (MongoDB). El servicio lo usa: Agenda.create(data)
+// Hito 3 · MODELO de la colección agendas (MongoDB). Solo lo usa repositories/agenda.repository.js
 // El evento vive en PostgreSQL; aquí solo se guarda su id (eventoId)
 const actividadSchema = new mongoose.Schema(
   {
@@ -63,6 +63,10 @@ const agendaSchema = new mongoose.Schema(
       validate: { validator: (v) => v.length >= 1, message: "La agenda debe tener al menos una actividad" },
     },
     etiquetas: [String],
+    creadoPor: {
+      type: Number,
+      min: [1, "creadoPor debe ser el id de un usuario"],
+    },
   },
   { timestamps: true, id: false, toJSON: { virtuals: true }, toObject: { virtuals: true } }
 );
@@ -78,5 +82,7 @@ agendaSchema.pre("validate", function () {
   if (this.etiquetas) this.etiquetas = [...new Set(this.etiquetas.filter(Boolean).map((t) => t.trim().toLowerCase()))].filter(Boolean);
   if (this.actividades?.length) this.actividades.sort((a, b) => (a.hora ?? "").localeCompare(b.hora ?? ""));
 });
+
+agendaSchema.index({ eventoId: 1, createdAt: -1 });
 
 module.exports = mongoose.model("Agenda", agendaSchema, "agendas");

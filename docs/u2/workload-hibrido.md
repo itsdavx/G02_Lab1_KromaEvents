@@ -31,7 +31,7 @@
 
 | # | Actor | Operación | L/E | Frecuencia | Colección / datos | Índice | Código |
 |---|---|---|---|---|---|---|---|
-| M1 | Visitante | Ver la agenda completa de un evento (actividades, horario, edad mínima) | L | ~2 000/día (picos de 300/h) | `agendas` por `eventoId` | `{ eventoId: 1 }` único (recomendado, aún no creado) | Pendiente |
+| M1 | Visitante | Ver las agendas completas de un evento (actividades, horario, edad mínima) | L | ~2 000/día (picos de 300/h) | `agendas` por `eventoId`, las más recientes primero | `{ eventoId: 1, createdAt: -1 }` compuesto (hito 4) | Pendiente |
 | M2 | Visitante | Ver el nombre del ponente de cada actividad | L | junto con M1 | `agendas` + `ponentes` con `$lookup` | PK `ponentes._id` | Pendiente (solo en el playground) |
 | M3 | Visitante | Buscar agendas por etiqueta o tipo ("jazz", "taller") | L | ~500/día | `agendas.etiquetas`, `agendas.tipo` | `{ etiquetas: 1 }` multikey y `{ tipo: 1 }` (recomendados) | Pendiente |
 | M4 | Organizador | Crear la agenda de un evento (`POST /api/agendas`) | E | 2–5/semana | documento completo con `actividades[]` embebidas | — | Hecho |
@@ -42,7 +42,7 @@
 
 | # | Operación | Cómo se resuelve | Riesgo |
 |---|---|---|---|
-| X1 | Página de detalle del evento = P3 + P4 + M1 | La API hace la consulta a PostgreSQL por `id` y la de MongoDB por `eventoId`, y une los resultados en el servicio (no hay *join* entre bases). | Si una de las dos bases falla, la página debe mostrar lo que sí llegó. |
+| X1 | Página de detalle del evento = P3 + P4 + M1 | La API hace la consulta a PostgreSQL por `id` y la de MongoDB por `eventoId` (una o varias agendas), y une los resultados en el servicio (no hay *join* entre bases). | Si una de las dos bases falla, la página debe mostrar lo que sí llegó. |
 | X2 | Crear agenda (M4) | `eventoId` debe existir en `eventos`. | Ninguna base lo garantiza: no hay FK entre bases. **Hoy el servicio no lo valida**, así que se puede crear una agenda de un evento inexistente. |
 | X3 | Borrar evento (P15) | PostgreSQL bloquea el borrado si tiene reservas (`Restrict`), pero no sabe que existe una agenda. | La agenda queda huérfana en MongoDB si el servicio no la borra también. |
 
@@ -51,7 +51,7 @@
 | Base | Lecturas/día | Escrituras/día | Relación L:E | Lo crítico |
 |---|---|---|---|---|
 | PostgreSQL | ~8 100 | ~740 (400 son el `last_login_at` del login) | ~11:1 | Las escrituras de P7, P9 y P13 son pocas pero **no pueden fallar a medias**: descontar cupos y crear la reserva va en una sola `$transaction`, y el `updateMany` con `cuposDisponibles >= cantidad` evita vender el mismo cupo dos veces. |
-| MongoDB | ~2 500 | ~2 (10–18 por semana) | ~1 000:1 | Casi todo es lectura de un documento completo por `eventoId`: conviene embeber las actividades para responder en **una sola consulta** y crear el índice único en `eventoId`. |
+| MongoDB | ~2 500 | ~2 (10–18 por semana) | ~1 000:1 | Casi todo es lectura de las agendas completas de un evento por `eventoId`: conviene embeber las actividades para responder en **una sola consulta** y crear el índice compuesto `{ eventoId: 1, createdAt: -1 }` (un evento puede tener varias agendas, así que no es único). |
 
 **Conclusión:** cada base recibe el tipo de carga para el que es buena. PostgreSQL se queda con lo que necesita relaciones con FK y transacciones ACID (usuarios, reservas, cupos, reseñas). MongoDB se queda con la agenda, que tiene forma distinta según el tipo de evento, se lee completa y casi nunca cambia. La única unión entre ambas es `agendas.eventoId → eventos.id`, que la aplicación tiene que cuidar (X2 y X3).
 
@@ -76,7 +76,7 @@ flowchart TB
     end
 
     subgraph MG["MongoDB · Mongoose (documental)"]
-        agendas["<b>agendas</b><br>PK _id ObjectId<br>eventoId (int) → eventos.id · 1:1, sin FK<br>titulo · tipo (enum)<br>edadMinima 0–21<br>contacto (correo)<br><i>actividades[] EMBEBIDO</i><br>  hora HH:MM · titulo · ponenteId<br>etiquetas[]<br>createdAt · updatedAt"]
+        agendas["<b>agendas</b><br>PK _id ObjectId<br>eventoId (int) → eventos.id · N:1, sin FK<br>titulo · tipo (enum)<br>edadMinima 0–21<br>contacto (correo)<br><i>actividades[] EMBEBIDO</i><br>  hora HH:MM · titulo · ponenteId<br>etiquetas[]<br>createdAt · updatedAt"]
         ponentes["<b>ponentes</b><br>PK _id ObjectId<br>nombre<br>especialidad<br>redes[]"]
     end
     end
