@@ -2,7 +2,11 @@ const Agenda = require("../models/agenda");
 
 const TIPOS = Agenda.schema.path("tipo").enumValues;
 
-const create = (data) => Agenda.create(data);
+const build = (data) => new Agenda(data);
+
+const validate = (agenda) => agenda.validate();
+
+const insert = (agenda) => agenda.save({ validateBeforeSave: false });
 
 const findPage = async ({ filter, sort, skip, limit }) => {
   const agendas = await Agenda.find(filter).sort(sort).skip(skip).limit(limit);
@@ -38,7 +42,9 @@ const statsByEvento = (eventoId) =>
 
 module.exports = {
   TIPOS,
-  create,
+  build,
+  validate,
+  insert,
   findPage,
   count,
   findById,

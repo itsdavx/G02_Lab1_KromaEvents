@@ -101,6 +101,40 @@ const remove = async (user, id) => {
   await agendaRepository.remove(agenda);
 };
 
-const create = async (data) => agendaRepository.create(data);
+const buscarEvento = async (eventoId) => {
+  const evento = await eventoRepository.findById(eventoId);
+  if (!evento) throw new HttpError(404, "Evento no encontrado");
+  return evento;
+};
 
-module.exports = { buildQuery, list, getById, update, remove, create };
+const create = async (user, data) => {
+  const { creadoPor, _id, createdAt, updatedAt, ...resto } = data;
+  const agenda = agendaRepository.build({ ...resto, creadoPor: user.id });
+  await agendaRepository.validate(agenda);
+  await buscarEvento(agenda.eventoId);
+  return agendaRepository.insert(agenda);
+};
+
+const listByEvento = async (eventoId, query = {}) => {
+  const evento = await buscarEvento(eventoId);
+  const { filter, sort, page, limit } = buildQuery({ eventoId, page: query.page, limit: query.limit, sort: query.sort });
+  const [grupos, agendas] = await Promise.all([
+    agendaRepository.statsByEvento(eventoId),
+    agendaRepository.findPage({ filter, sort, skip: (page - 1) * limit, limit }),
+  ]);
+  const porTipo = grupos.map((g) => ({
+    tipo: g._id,
+    agendas: g.agendas,
+    actividades: g.actividades,
+    edadMinimaPromedio: Math.round(g.edadMinimaPromedio * 100) / 100,
+  }));
+  const total = porTipo.reduce((t, g) => t + g.agendas, 0);
+  const resumen = {
+    totalAgendas: total,
+    totalActividades: porTipo.reduce((t, g) => t + g.actividades, 0),
+    porTipo,
+  };
+  return { evento, resumen, total, page, limit, pages: Math.ceil(total / limit), data: agendas };
+};
+
+module.exports = { buildQuery, list, getById, update, remove, create, listByEvento };

@@ -2,6 +2,7 @@ const { Router } = require("express");
 const eventoController = require("../controllers/evento.controller");
 const resenaController = require("../controllers/resena.controller");
 const categoriaController = require("../controllers/categoria.controller");
+const agendaController = require("../controllers/agenda.controller");
 const { authenticateToken, requireRole } = require("../middlewares/auth");
 
 // Rutas CRUD de /api/eventos
@@ -17,6 +18,7 @@ router.put("/:id", onlyAdmin, eventoController.update);
 router.delete("/:id", onlyAdmin, eventoController.remove);
 router.get("/:id/resenas", resenaController.listByEvento);
 router.post("/:id/resenas", authenticateToken, resenaController.create);
+router.get("/:id/agendas", agendaController.listByEvento);
 router.put("/:id/categorias", onlyAdmin, categoriaController.setEventoCategorias);
 
 module.exports = router;

@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const mongoose = require("mongoose");
 const Agenda = require("../src/models/agenda");
 const agendaRepository = require("../src/repositories/agenda.repository");
+const eventoRepository = require("../src/repositories/evento.repository");
 const agendaService = require("../src/services/agenda.service");
 const agendaController = require("../src/controllers/agenda.controller");
 const errorHandler = require("../src/middlewares/errorHandler");
@@ -20,12 +21,15 @@ const fakeRes = () => {
 afterEach(() => mock.restoreAll());
 
 describe("Repositorio agenda.repository", () => {
-  test("create usa el modelo: Agenda.create(data)", async () => {
-    const creado = { _id: "abc" };
-    const spy = mock.method(Agenda, "create", async () => creado);
-    const data = { titulo: "Programa" };
-    assert.equal(await agendaRepository.create(data), creado);
-    assert.equal(spy.mock.calls[0].arguments[0], data);
+  test("build + validate + insert: valida una sola vez y guarda el mismo documento", async () => {
+    const agenda = agendaRepository.build({ eventoId: 4, titulo: "Programa", etiquetas: [" Jazz ", "jazz"] });
+    assert.ok(agenda instanceof Agenda);
+    const validate = mock.method(agenda, "validate", async () => {});
+    const save = mock.method(agenda, "save", async () => agenda);
+    await agendaRepository.validate(agenda);
+    assert.equal(await agendaRepository.insert(agenda), agenda);
+    assert.equal(validate.mock.callCount(), 1);
+    assert.deepEqual(save.mock.calls[0].arguments[0], { validateBeforeSave: false });
   });
 
   test("findPage devuelve objetos planos (con el virtual), no documentos de Mongoose", async () => {
@@ -77,20 +81,58 @@ describe("Repositorio agenda.repository", () => {
 });
 
 describe("Servicio agenda.service", () => {
-  test("create usa el repositorio, no el modelo", async () => {
-    const creado = { _id: "abc" };
-    const spy = mock.method(agendaRepository, "create", async () => creado);
-    const data = { titulo: "Programa" };
-    assert.equal(await agendaService.create(data), creado);
-    assert.equal(spy.mock.callCount(), 1);
-    assert.equal(spy.mock.calls[0].arguments[0], data);
+  const usuario = { id: 3, role: "USER" };
+
+  test("create valida, busca el evento en PostgreSQL y guarda con el usuario del token", async () => {
+    const orden = [];
+    mock.method(agendaRepository, "validate", async () => orden.push("validate"));
+    mock.method(eventoRepository, "findById", async (id) => (orden.push("postgres"), { id }));
+    const insert = mock.method(agendaRepository, "insert", async (d) => (orden.push("insert"), d));
+    const creado = await agendaService.create(usuario, { eventoId: 4, titulo: "Programa", creadoPor: 99 });
+    assert.deepEqual(orden, ["validate", "postgres", "insert"]);
+    assert.equal(creado.creadoPor, 3);
+    assert.equal(insert.mock.calls[0].arguments[0].eventoId, 4);
   });
 
-  test("create deja pasar el ValidationError del modelo", async () => {
-    mock.method(agendaRepository, "create", async () => {
+  test("create responde 404 si el evento no existe y no escribe en MongoDB", async () => {
+    mock.method(agendaRepository, "validate", async () => {});
+    mock.method(eventoRepository, "findById", async () => null);
+    const insert = mock.method(agendaRepository, "insert", async () => ({}));
+    await assert.rejects(agendaService.create(usuario, { eventoId: 999999 }), { status: 404, message: "Evento no encontrado" });
+    assert.equal(insert.mock.callCount(), 0);
+  });
+
+  test("create deja pasar el ValidationError del modelo sin consultar PostgreSQL", async () => {
+    mock.method(agendaRepository, "validate", async () => {
       throw new mongoose.Error.ValidationError();
     });
-    await assert.rejects(agendaService.create({}), { name: "ValidationError" });
+    const pg = mock.method(eventoRepository, "findById", async () => ({}));
+    await assert.rejects(agendaService.create(usuario, {}), { name: "ValidationError" });
+    assert.equal(pg.mock.callCount(), 0);
+  });
+
+  test("listByEvento: 1 consulta a PostgreSQL + aggregate + 1 página de documentos (reutiliza findPage)", async () => {
+    const pg = mock.method(eventoRepository, "findById", async (id) => ({ id, nombre: "Noche de Jazz" }));
+    mock.method(agendaRepository, "statsByEvento", async () => [
+      { _id: "concierto", agendas: 2, actividades: 6, edadMinimaPromedio: 17 },
+      { _id: "taller", agendas: 1, actividades: 3, edadMinimaPromedio: 12 },
+    ]);
+    const page = mock.method(agendaRepository, "findPage", async () => [{}, {}]);
+    const count = mock.method(agendaRepository, "count", async () => 0);
+    const res = await agendaService.listByEvento(4, { page: "1", limit: "2" });
+    assert.equal(pg.mock.callCount(), 1);
+    assert.deepEqual(page.mock.calls[0].arguments[0], { filter: { eventoId: 4 }, sort: { createdAt: -1 }, skip: 0, limit: 2 });
+    assert.equal(count.mock.callCount(), 0);
+    assert.equal(res.evento.nombre, "Noche de Jazz");
+    assert.deepEqual([res.resumen.totalAgendas, res.resumen.totalActividades], [3, 9]);
+    assert.deepEqual([res.total, res.page, res.limit, res.pages, res.data.length], [3, 1, 2, 2, 2]);
+  });
+
+  test("listByEvento: 404 si el evento no existe y 400 con page inválida", async () => {
+    mock.method(eventoRepository, "findById", async () => null);
+    await assert.rejects(agendaService.listByEvento(999999), { status: 404 });
+    mock.method(eventoRepository, "findById", async (id) => ({ id }));
+    await assert.rejects(agendaService.listByEvento(4, { page: "0" }), { status: 400 });
   });
 
   test("ningún servicio hace require de ../models", () => {
@@ -106,16 +148,16 @@ describe("Controlador agenda.controller", () => {
     const doc = { _id: "abc", horario: "19:00 - 21:30" };
     const spy = mock.method(agendaService, "create", async () => doc);
     const res = fakeRes();
-    await agendaController.create({ body: { titulo: "x" } }, res, () => assert.fail("no debe llamar a next"));
+    await agendaController.create({ user: { id: 3 }, body: { titulo: "x" } }, res, () => assert.fail("no debe llamar a next"));
     assert.equal(res.statusCode, 201);
     assert.equal(res.body, doc);
-    assert.deepEqual(spy.mock.calls[0].arguments[0], { titulo: "x" });
+    assert.deepEqual(spy.mock.calls[0].arguments, [{ id: 3 }, { titulo: "x" }]);
   });
 
   test("create sin body envía {} al servicio", async () => {
     const spy = mock.method(agendaService, "create", async () => ({}));
-    await agendaController.create({}, fakeRes(), () => {});
-    assert.deepEqual(spy.mock.calls[0].arguments[0], {});
+    await agendaController.create({ user: { id: 3 } }, fakeRes(), () => {});
+    assert.deepEqual(spy.mock.calls[0].arguments[1], {});
   });
 
   test("create pasa los errores a next(err) y no responde", async () => {
@@ -170,11 +212,28 @@ describe("Middleware de Express errorHandler", () => {
 });
 
 describe("Rutas", () => {
-  test("agenda.routes declara POST / hacia el controlador", () => {
+  test("agenda.routes declara POST / con authenticateToken hacia el controlador", () => {
     const router = require("../src/routes/agenda.routes");
     const capa = router.stack.find((l) => l.route?.path === "/" && l.route.methods.post);
     assert.ok(capa);
     assert.equal(capa.route.stack.at(-1).handle, agendaController.create);
+    assert.equal(capa.route.stack[0].handle, require("../src/middlewares/auth").authenticateToken);
+  });
+
+  test("evento.routes declara GET /:id/agendas hacia agendaController.listByEvento", () => {
+    const router = require("../src/routes/evento.routes");
+    const capa = router.stack.find((l) => l.route?.path === "/:id/agendas" && l.route.methods.get);
+    assert.equal(capa.route.stack.at(-1).handle, agendaController.listByEvento);
+  });
+
+  test("los controladores comparten utils/parseId (no repiten la función)", () => {
+    const fs = require("node:fs");
+    const path = require("node:path");
+    const dir = path.join(__dirname, "../src/controllers");
+    for (const f of fs.readdirSync(dir)) assert.doesNotMatch(fs.readFileSync(path.join(dir, f), "utf8"), /const parseId = \(/);
+    const parseId = require("../src/utils/parseId");
+    assert.equal(parseId({ params: { id: "12" } }), 12);
+    assert.throws(() => parseId({ params: { id: "abc" } }), { status: 400 });
   });
 
   test("routes/index.js monta el recurso en /agendas", () => {

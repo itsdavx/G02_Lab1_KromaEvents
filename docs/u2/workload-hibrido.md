@@ -34,7 +34,7 @@
 | M1 | Visitante | Ver las agendas completas de un evento (actividades, horario, edad mínima) | L | ~2 000/día (picos de 300/h) | `agendas` por `eventoId`, las más recientes primero | `{ eventoId: 1, createdAt: -1 }` compuesto (hito 4) | Hecho (`GET /api/agendas?eventoId=`) |
 | M2 | Visitante | Ver el nombre del ponente de cada actividad | L | junto con M1 | `agendas` + `ponentes` con `$lookup` | PK `ponentes._id` | Pendiente (solo en el playground) |
 | M3 | Visitante | Buscar agendas por etiqueta o tipo ("jazz", "taller") (`GET /api/agendas?etiqueta=jazz&tipo=taller`) | L | ~500/día | `agendas.etiquetas`, `agendas.tipo` | `{ etiquetas: 1 }` multikey y `{ tipo: 1 }` (recomendados; no creados: ~500/día sobre una colección pequeña) | Hecho |
-| M4 | Organizador | Crear la agenda de un evento (`POST /api/agendas`) | E | 2–5/semana | documento completo con `actividades[]` embebidas | — | Hecho |
+| M4 | Organizador | Crear una agenda de un evento (`POST /api/agendas`, con token; valida el evento en PostgreSQL) | E | 2–5/semana | documento completo con `actividades[]` embebidas y `creadoPor` del JWT | — | Hecho |
 | M5 | Organizador | Cambiar la hora o el título de una actividad (`PATCH /api/agendas/:id` con `actividades`) | E | 5–10/semana | `agendas.actividades` (`findById` + `save()`: reemplaza el arreglo y vuelve a ordenar por hora con el `pre("validate")`) | PK `_id` | Hecho |
 | M6 | Organizador | Registrar o actualizar un ponente | E | 1–3/semana | `ponentes` | PK `_id` | Pendiente |
 
@@ -43,8 +43,8 @@
 | # | Operación | Cómo se resuelve | Riesgo |
 |---|---|---|---|
 | X1 | Página de detalle del evento = P3 + P4 + M1 | La API hace la consulta a PostgreSQL por `id` y la de MongoDB por `eventoId` (una o varias agendas), y une los resultados en el servicio (no hay *join* entre bases). | Si una de las dos bases falla, la página debe mostrar lo que sí llegó. |
-| X2 | Crear agenda (M4) | `eventoId` debe existir en `eventos`. | Ninguna base lo garantiza: no hay FK entre bases. **Hoy el servicio no lo valida**, así que se puede crear una agenda de un evento inexistente. |
-| X3 | Borrar evento (P15) | PostgreSQL bloquea el borrado si tiene reservas (`Restrict`), pero no sabe que existe una agenda. | La agenda queda huérfana en MongoDB si el servicio no la borra también. |
+| X2 | Crear agenda (M4) | `eventoId` debe existir en `eventos`. | Ninguna base lo garantiza: no hay FK entre bases. **Resuelto (hito 6):** `agendaService.create` valida el documento, busca el evento en PostgreSQL (404 si no existe) y recién entonces escribe en MongoDB. |
+| X3 | Borrar evento (P15) | PostgreSQL bloquea el borrado si tiene reservas (`Restrict`), pero no sabe que existe una agenda. | **Resuelto (hito 6):** `eventoService.remove` borra primero en PostgreSQL (409 si tiene reservas, 404 si no existe) y después `deleteMany({ eventoId })` de sus agendas, así no quedan huérfanas. |
 
 ### 1.4 Resumen
 
@@ -110,4 +110,4 @@ flowchart TB
 | users → clientes, reservas, reseñas, historial; eventos → reservas, reseñas; categorías ↔ eventos | PostgreSQL | FK con `onDelete` | PostgreSQL |
 | agendas → actividades | MongoDB | Embebido | El propio documento |
 | actividades ↔ ponentes | MongoDB | Referencia por `ObjectId` | La aplicación (`$lookup` al leer) |
-| **agendas → eventos** | **MongoDB → PostgreSQL** | **Referencia por id, sin FK (punteada)** | **La aplicación** (ver X2 y X3) |
+| **agendas → eventos** | **MongoDB → PostgreSQL** | **Referencia por id, sin FK (punteada)** | **La aplicación** (X2 y X3, resueltos en el hito 6) |

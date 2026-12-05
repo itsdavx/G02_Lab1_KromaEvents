@@ -1,11 +1,5 @@
 const resenaService = require("../services/resena.service");
-const HttpError = require("../utils/httpError");
-
-const parseId = (req) => {
-  const id = Number.parseInt(req.params.id, 10);
-  if (Number.isNaN(id)) throw new HttpError(400, "El id debe ser numérico");
-  return id;
-};
+const parseId = require("../utils/parseId");
 
 const create = async (req, res, next) => {
   try {
