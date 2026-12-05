@@ -16,10 +16,19 @@
 
 | Parámetro | Ejemplo | Filtro de MongoDB que arma el servicio |
 |---|---|---|
-| (igualdad) | `?____=` | `{ ____: valor }` |
-| (rango o texto) | `?____=` | `{ ____: { $gte: ... } }` o `{ ____: { $regex: ..., $options: "i" } }` |
-| `sort` | `?sort=-____` | campos permitidos: ____ |
-| `page`, `limit` | `?page=2&limit=10` | `skip((page-1)*limit).limit(limit)`; máximo de `limit`: ____ |
+| `eventoId` (igualdad) | `?eventoId=13` | `{ eventoId: 13 }` |
+| `tipo` (igualdad) | `?tipo=taller` | `{ tipo: "taller" }`; los valores válidos salen del `enum` del esquema (`agendaRepository.TIPOS`), no se repiten en el servicio |
+| `etiqueta` (igualdad en arreglo) | `?etiqueta=jazz` | `{ etiquetas: "jazz" }` (en minúsculas, como las guarda el `pre("validate")`) |
+| `edadMin`, `edadMax` (rango) | `?edadMin=12&edadMax=16` | `{ edadMinima: { $gte: 12, $lte: 16 } }` |
+| `q` (texto) | `?q=jazz` | `{ titulo: { $regex: "jazz", $options: "i" } }` (el texto se escapa) |
+| `sort` | `?sort=-createdAt` | campos permitidos: `createdAt`, `titulo`, `edadMinima`, `eventoId`; por defecto `-createdAt` |
+| `page`, `limit` | `?page=2&limit=10` | `skip((page-1)*limit).limit(limit)`; máximo de `limit`: **50** (por defecto 10) |
+
+Respuesta: `{ data, total, page, limit, pages }`. `total` sale de `countDocuments(filter)` con el mismo `filter` de `find`, y `pages = Math.ceil(total / limit)`. Cada agenda de `data` trae su `evento` de PostgreSQL, leído con una sola consulta `where: { id: { in: ids } }`.
+
+Errores 400: `page` o `limit` que no son enteros positivos, `limit > 50`, `sort` con un campo no permitido, `tipo` fuera del enum, `etiqueta` vacía, `eventoId` no numérico, `edadMin`/`edadMax` fuera de 0–21 o `edadMin > edadMax`, y `q` de menos de 2 caracteres.
+
+A diferencia de las listas de la Unidad 1 (`/api/admin/reservas`, `/api/eventos/buscar`, `/api/eventos/:id/resenas`, que con `toInt` cambian en silencio un `page` o `limit` inválido por el valor por defecto), aquí se responde 400, como pide el hito 4: el cliente se entera de que pidió algo que no existe.
 
 Campos que se pueden cambiar con `PATCH` (lista blanca): ____
 

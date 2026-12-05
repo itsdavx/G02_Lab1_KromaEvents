@@ -31,9 +31,9 @@
 
 | # | Actor | Operación | L/E | Frecuencia | Colección / datos | Índice | Código |
 |---|---|---|---|---|---|---|---|
-| M1 | Visitante | Ver las agendas completas de un evento (actividades, horario, edad mínima) | L | ~2 000/día (picos de 300/h) | `agendas` por `eventoId`, las más recientes primero | `{ eventoId: 1, createdAt: -1 }` compuesto (hito 4) | Pendiente |
+| M1 | Visitante | Ver las agendas completas de un evento (actividades, horario, edad mínima) | L | ~2 000/día (picos de 300/h) | `agendas` por `eventoId`, las más recientes primero | `{ eventoId: 1, createdAt: -1 }` compuesto (hito 4) | Hecho (`GET /api/agendas?eventoId=`) |
 | M2 | Visitante | Ver el nombre del ponente de cada actividad | L | junto con M1 | `agendas` + `ponentes` con `$lookup` | PK `ponentes._id` | Pendiente (solo en el playground) |
-| M3 | Visitante | Buscar agendas por etiqueta o tipo ("jazz", "taller") | L | ~500/día | `agendas.etiquetas`, `agendas.tipo` | `{ etiquetas: 1 }` multikey y `{ tipo: 1 }` (recomendados) | Pendiente |
+| M3 | Visitante | Buscar agendas por etiqueta o tipo ("jazz", "taller") (`GET /api/agendas?etiqueta=jazz&tipo=taller`) | L | ~500/día | `agendas.etiquetas`, `agendas.tipo` | `{ etiquetas: 1 }` multikey y `{ tipo: 1 }` (recomendados; no creados: ~500/día sobre una colección pequeña) | Hecho |
 | M4 | Organizador | Crear la agenda de un evento (`POST /api/agendas`) | E | 2–5/semana | documento completo con `actividades[]` embebidas | — | Hecho |
 | M5 | Organizador | Cambiar la hora o el título de una actividad | E | 5–10/semana | un elemento de `agendas.actividades` (`$set` con `actividades.$`) | `{ eventoId: 1 }` | Pendiente |
 | M6 | Organizador | Registrar o actualizar un ponente | E | 1–3/semana | `ponentes` | PK `_id` | Pendiente |
