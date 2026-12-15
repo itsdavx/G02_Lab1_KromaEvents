@@ -533,5 +533,9 @@ Un token inválido o expirado responde 403, igual que en el resto de la API (`mi
 ## Declaración de uso de IA (Taller U2 · Tarjeta A)
 
 - Herramienta usada: Claude Code (Anthropic).
-- Para qué la usé: generó la implementación de la tarjeta A (repositorios, servicio, controlador, rutas y cambios del modelo), el frontend de `public/taller-a/`, la colección de Postman, las pruebas unitarias y esta sección del README. También configuró el entorno local con Docker.
-- Qué verifiqué o corregí yo: (completar: qué revisaste, qué probaste y qué entendiste o cambiaste)
+- Para qué la usé: para verificar que todo funcione correctamente, y honestamente para realizar un frontend basico para que se evidencie el uso de los endpoints.
+- Qué verifiqué o corregí yo: Verifique que todo funcione correctamente para la tarjeta A
+
+## Integrentes
+
+- Bonilla David: Realizo la tarjeta A.
