@@ -4,6 +4,7 @@ const resenaController = require("../controllers/resena.controller");
 const categoriaController = require("../controllers/categoria.controller");
 const agendaController = require("../controllers/agenda.controller");
 const estadisticaController = require("../controllers/estadistica.controller");
+const rankingController = require("../controllers/ranking.controller");
 const { authenticateToken, requireRole } = require("../middlewares/auth");
 
 // Rutas CRUD de /api/eventos
@@ -12,6 +13,7 @@ const onlyAdmin = [authenticateToken, requireRole("ADMIN")];
 
 router.get("/", eventoController.list);
 router.get("/buscar", categoriaController.buscarEventos);
+router.get("/ranking", rankingController.ranking); // Taller U2 · Tarjeta C · antes de /:id
 router.get("/:id", eventoController.getById);
 router.post("/", onlyAdmin, eventoController.create);
 router.post("/lote", onlyAdmin, eventoController.createMany);

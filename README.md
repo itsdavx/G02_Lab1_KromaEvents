@@ -573,7 +573,38 @@ El campo numérico (*rating* en el enunciado) es `edadMinima` (0 a 21), que ya e
 - Para qué la usé: Como guía en la escritura del código de la tarjeta (repositorio, servicio, controlador y rutas), así como para generar las pruebas de la tarjeta y esta documentación.
 - Qué verifiqué o corregí yo: Verifique que todo funcione correctamente para la tarjeta B.
 
+## Taller U2 · Tarjeta C · Ranking que une las dos bases · Quiroz Herrera María Laura
+
+El campo numérico (*rating* en el enunciado) es `edadMinima`, igual que en la tarjeta B: el ranking ordena los eventos por la edad mínima promedio de sus agendas. *category* es el nombre de una categoría del evento y «mis reseñas» son las agendas creadas por el usuario (`creadoPor`).
+
+| Método | Ruta | Rol | Body | Respuestas |
+|---|---|---|---|---|
+| GET | /api/eventos/ranking | Público | — (query: `minReviews`, `limit`, `category`, opcionales) | 200 `{ minReviews, category, data: [{ position, evento, average, total }] }` · 400 `minReviews` o `limit` no son enteros positivos |
+| GET | /api/me/agendas | Autenticado | — (query: `page`, `limit`) | 200 `{ data, total, page, limit, pages }` · 400 `page` o `limit` inválidos · 401 sin token |
+
+Valores por defecto: ranking `minReviews=1` y `limit=5` (si piden más de 50, se usan 50); mis agendas `page=1` y `limit=10` (más de 50 responde 400, como en `GET /api/agendas`). Un token inválido o expirado responde 403, como en el resto de la API.
+
+**Modelo:** no cambia. Se usan `eventoId`, `edadMinima`, `creadoPor` y `createdAt` de `agendas`, y la relación `Evento` – `Categoria` de PostgreSQL.
+
+- **Referenciado:** la agenda guarda solo `eventoId`. El nombre, la fecha y los cupos del evento cambian, así que se leen de PostgreSQL al consultar y no se copian.
+- **Sin N+1:** MongoDB calcula y ordena los promedios (`$group`, `$match`, `$sort`) y PostgreSQL trae todos los eventos con un solo `findMany` con `in`. Son 2 consultas, haya 3 eventos o 300.
+- **Desempate:** `average` descendente, luego `total` descendente y por último `_id`, para que el orden sea siempre el mismo.
+- **Límite después de filtrar:** si se cortara en MongoDB, al quitar los eventos borrados o de otra categoría quedarían menos resultados de los pedidos.
+- **Reto:** sin filtro de categoría, los eventos con agendas que ya no existen en PostgreSQL se registran con `console.warn`.
+
+**Capas:** `evento.routes.js` y `me.routes.js` → `controllers/ranking.controller.js` → `services/ranking.service.js` → `repositories/ranking.repository.js` (MongoDB) y `repositories/evento.repository.js` (PostgreSQL). `/ranking` se declara antes de `/:id`.
+
+**Pruebas:**
+
+- Postman: `postman/G02_TallerU2_C.postman_collection.json`, carpeta «Taller · C · Laura Quiroz». Crea su usuario, su categoría y sus eventos, y borra los eventos al final. Requiere `npm run db:seed` (usuario admin).
+- Unitarias: `tests/ranking.test.js` (`npm test`).
+
+## Declaración de uso de IA (Taller U2 · Tarjeta C)
+
+- Quiroz Laura: Usé Claude como apoyo en el código, las pruebas y la documentación.
+
 ## Integrentes
 
 - Bonilla David: Realizo la tarjeta A.
 - Villa Daniel: Realizó la tarjeta B.
+- Quiroz Laura: Realizó la tarjeta C.
