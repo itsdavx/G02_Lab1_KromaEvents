@@ -2,7 +2,7 @@ const agendaRepository = require("../repositories/agenda.repository");
 const eventoRepository = require("../repositories/evento.repository");
 const HttpError = require("../utils/httpError");
 
-const SORT_PERMITIDOS = ["createdAt", "titulo", "edadMinima", "eventoId"];
+const SORT_PERMITIDOS = ["createdAt", "titulo", "edadMinima", "eventoId", "util"];
 const LIMIT_DEFAULT = 10;
 const LIMIT_MAX = 50;
 const EDITABLES = ["titulo", "tipo", "edadMinima", "contacto", "actividades", "etiquetas"];
@@ -51,7 +51,9 @@ const buildQuery = (query = {}) => {
   const campo = String(sortTexto).replace(/^-/, "");
   if (!SORT_PERMITIDOS.includes(campo))
     throw new HttpError(400, `sort solo permite: ${SORT_PERMITIDOS.join(", ")} (con - para descendente)`);
-  const sort = { [campo]: String(sortTexto).startsWith("-") ? -1 : 1 };
+  const direccion = String(sortTexto).startsWith("-") ? -1 : 1;
+  // Taller U2 · Tarjeta A (reto): ?sort=-util ordena por el contador guardado; _id desempata para paginar estable
+  const sort = campo === "util" ? { contadorUtil: direccion, _id: 1 } : { [campo]: direccion };
 
   const page = query.page === undefined ? 1 : entero(query.page, "page", { min: 1 });
   const limit = query.limit === undefined ? LIMIT_DEFAULT : entero(query.limit, "limit", { min: 1, max: LIMIT_MAX });
@@ -108,7 +110,8 @@ const buscarEvento = async (eventoId) => {
 };
 
 const create = async (user, data) => {
-  const { creadoPor, _id, createdAt, updatedAt, ...resto } = data;
+  // Taller U2 · Tarjeta A: respuestas, utilPor y contadorUtil solo cambian con sus endpoints, nunca desde el body
+  const { creadoPor, _id, createdAt, updatedAt, respuestas, utilPor, contadorUtil, ...resto } = data;
   const agenda = agendaRepository.build({ ...resto, creadoPor: user.id });
   await agendaRepository.validate(agenda);
   await buscarEvento(agenda.eventoId);
