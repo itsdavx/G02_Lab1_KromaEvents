@@ -21,6 +21,24 @@ const actividadSchema = new mongoose.Schema(
   { _id: false }
 );
 
+// Taller U2 · Tarjeta A · respuesta EMBEBIDA en la agenda (con su propio _id para poder borrarla)
+// Se embebe porque siempre se lee junto con la agenda y nunca se consulta sola
+const respuestaSchema = new mongoose.Schema(
+  {
+    userId: { type: Number, required: [true, "userId es obligatorio"] }, // sale del JWT, nunca del body
+    autor: { type: String, required: [true, "autor es obligatorio"] }, // nombre copiado de PostgreSQL (users.name)
+    texto: {
+      type: String,
+      required: [true, "El texto de la respuesta es obligatorio"],
+      trim: true,
+      minlength: [3, "La respuesta debe tener al menos 3 caracteres"],
+      maxlength: [300, "La respuesta no puede superar los 300 caracteres"],
+    },
+    createdAt: { type: Date, default: Date.now },
+  },
+  { id: false }
+);
+
 const agendaSchema = new mongoose.Schema(
   {
     eventoId: {
@@ -67,6 +85,10 @@ const agendaSchema = new mongoose.Schema(
       type: Number,
       min: [1, "creadoPor debe ser el id de un usuario"],
     },
+    // Taller U2 · Tarjeta A
+    respuestas: { type: [respuestaSchema], default: [] },
+    utilPor: { type: [Number], default: [] }, // ids de los usuarios que la marcaron como útil
+    contadorUtil: { type: Number, default: 0, min: 0 }, // reto: se guarda y se actualiza con $inc para poder ordenar
   },
   { timestamps: true, id: false, toJSON: { virtuals: true }, toObject: { virtuals: true } }
 );
@@ -75,6 +97,11 @@ const agendaSchema = new mongoose.Schema(
 agendaSchema.virtual("horario").get(function () {
   if (!this.actividades?.length) return null;
   return `${this.actividades[0].hora} - ${this.actividades[this.actividades.length - 1].hora}`;
+});
+
+// Taller U2 · Tarjeta A · virtual: cuántos usuarios la marcaron como útil (no se guarda)
+agendaSchema.virtual("totalUtil").get(function () {
+  return this.utilPor?.length ?? 0;
 });
 
 // Middleware de Mongoose (Mongoose 9: sin next): modifica el documento antes de validar
