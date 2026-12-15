@@ -1,0 +1,1129 @@
+{
+  "info": {
+    "name": "G02_TallerU2_B",
+    "description": "Taller U2 · Tarjeta B · Estadísticas de agendas con aggregate (KromaEvents). Crea su propio evento con 4 agendas y lo borra al final: se puede correr varias veces seguidas. Requiere npm run db:seed (usuario admin).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Taller · B · Daniel Villa",
+      "item": [
+        {
+          "name": "0 · Preparación",
+          "item": [
+            {
+              "name": "B00 · Login ADMIN → token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"200 con token\", () => { pm.response.to.have.status(200); pm.expect(pm.response.json().token).to.be.a(\"string\"); });",
+                      "pm.collectionVariables.set(\"token\", pm.response.json().token);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"admin@kromaevents.com\",\n  \"password\": \"Admin123*\"\n}"
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "B01 · Crear evento temporal → eventoB",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set(\"nombreEventoB\", `Evento Tarjeta B ${Date.now()}`);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"tiene id\", () => pm.expect(b.id).to.be.a(\"number\"));",
+                      "pm.collectionVariables.set(\"eventoB\", b.id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nombre\": \"{{nombreEventoB}}\",\n  \"fecha\": \"2026-12-20\",\n  \"lugar\": \"Sala Kroma, Sangolquí\",\n  \"capacidad\": 50,\n  \"precio\": 10\n}"
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "B02 · Crear agenda 1 · concierto, edad mínima 0 → 201",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"queda en el evento temporal\", () => pm.expect(b.eventoId).to.eql(Number(pm.collectionVariables.get(\"eventoB\"))));",
+                      "pm.collectionVariables.set(\"primeraFechaB\", b.createdAt.slice(0, 10));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/agendas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "agendas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eventoId\": {{eventoB}},\n  \"titulo\": \"Agenda 1 de la Tarjeta B\",\n  \"tipo\": \"concierto\",\n  \"edadMinima\": 0,\n  \"contacto\": \"tarjeta.b@kromaevents.com\",\n  \"actividades\": [{ \"hora\": \"18:00\", \"titulo\": \"Apertura\" }],\n  \"etiquetas\": [\"jazz\",\"cultura\"]\n}"
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "B03 · Crear agenda 2 · concierto, edad mínima 12 → 201",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"queda en el evento temporal\", () => pm.expect(b.eventoId).to.eql(Number(pm.collectionVariables.get(\"eventoB\"))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/agendas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "agendas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eventoId\": {{eventoB}},\n  \"titulo\": \"Agenda 2 de la Tarjeta B\",\n  \"tipo\": \"concierto\",\n  \"edadMinima\": 12,\n  \"contacto\": \"tarjeta.b@kromaevents.com\",\n  \"actividades\": [{ \"hora\": \"18:00\", \"titulo\": \"Apertura\" }],\n  \"etiquetas\": [\"jazz\",\"familia\"]\n}"
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "B04 · Crear agenda 3 · taller, edad mínima 18 → 201",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"queda en el evento temporal\", () => pm.expect(b.eventoId).to.eql(Number(pm.collectionVariables.get(\"eventoB\"))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/agendas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "agendas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eventoId\": {{eventoB}},\n  \"titulo\": \"Agenda 3 de la Tarjeta B\",\n  \"tipo\": \"taller\",\n  \"edadMinima\": 18,\n  \"contacto\": \"tarjeta.b@kromaevents.com\",\n  \"actividades\": [{ \"hora\": \"18:00\", \"titulo\": \"Apertura\" }],\n  \"etiquetas\": [\"jazz\",\"cultura\"]\n}"
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "B05 · Crear agenda 4 · feria, edad mínima 21 → 201",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"queda en el evento temporal\", () => pm.expect(b.eventoId).to.eql(Number(pm.collectionVariables.get(\"eventoB\"))));",
+                      "pm.collectionVariables.set(\"ultimaB\", b.createdAt);",
+                      "pm.collectionVariables.set(\"ultimaFechaB\", b.createdAt.slice(0, 10));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/agendas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "agendas"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eventoId\": {{eventoB}},\n  \"titulo\": \"Agenda 4 de la Tarjeta B\",\n  \"tipo\": \"feria\",\n  \"edadMinima\": 21,\n  \"contacto\": \"tarjeta.b@kromaevents.com\",\n  \"actividades\": [{ \"hora\": \"18:00\", \"titulo\": \"Apertura\" }],\n  \"etiquetas\": [\"gastronomía\"]\n}"
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "1 · Resumen por evento ($facet / $bucket / $unwind)",
+          "item": [
+            {
+              "name": "B06 · Resumen del evento → 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"evento de PostgreSQL\", () => { pm.expect(b.evento.id).to.eql(Number(pm.collectionVariables.get(\"eventoB\"))); pm.expect(b.evento.nombre).to.eql(pm.collectionVariables.get(\"nombreEventoB\")); });",
+                      "pm.test(\"total, promedio y última agenda\", () => { pm.expect(b.total).to.eql(4); pm.expect(b.edadMinimaPromedio).to.eql(12.75); pm.expect(b.ultimaAgendaEn).to.eql(pm.collectionVariables.get(\"ultimaB\")); });",
+                      "pm.test(\"distribución con los 5 rangos, aunque tengan 0\", () => pm.expect(b.distribucionEdad.map((d) => [d.desde, d.hasta, d.total])).to.eql([[0, 0, 1], [1, 11, 0], [12, 15, 1], [16, 17, 0], [18, 21, 2]]));",
+                      "pm.test(\"por tipo, de mayor a menor\", () => pm.expect(b.porTipo).to.eql([{ tipo: \"concierto\", total: 2 }, { tipo: \"feria\", total: 1 }, { tipo: \"taller\", total: 1 }]));",
+                      "pm.test(\"top 3 de etiquetas\", () => pm.expect(b.topEtiquetas).to.eql([{ etiqueta: \"jazz\", total: 3 }, { etiqueta: \"cultura\", total: 2 }, { etiqueta: \"familia\", total: 1 }]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/{{eventoB}}/agendas/resumen",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "{{eventoB}}",
+                    "agendas",
+                    "resumen"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "B07 · Resumen con from y to del día de creación → 200 (to incluye el día)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"incluye las 4 agendas\", () => pm.expect(b.total).to.eql(4));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/{{eventoB}}/agendas/resumen?from={{primeraFechaB}}&to={{ultimaFechaB}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "{{eventoB}}",
+                    "agendas",
+                    "resumen"
+                  ],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "{{primeraFechaB}}"
+                    },
+                    {
+                      "key": "to",
+                      "value": "{{ultimaFechaB}}"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "B08 · Resumen de un rango sin agendas → 200 en cero",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total 0, promedio y fecha null\", () => { pm.expect(b.total).to.eql(0); pm.expect(b.edadMinimaPromedio).to.eql(null); pm.expect(b.ultimaAgendaEn).to.eql(null); });",
+                      "pm.test(\"siguen saliendo los 5 rangos\", () => { pm.expect(b.distribucionEdad).to.have.lengthOf(5); pm.expect(b.distribucionEdad.every((d) => d.total === 0)).to.eql(true); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/{{eventoB}}/agendas/resumen?to=2000-01-01",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "{{eventoB}}",
+                    "agendas",
+                    "resumen"
+                  ],
+                  "query": [
+                    {
+                      "key": "to",
+                      "value": "2000-01-01"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "B09 · Fecha con formato inválido → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"mensaje de error claro\", () => pm.expect(pm.response.json().error).to.include(\"from debe ser una fecha válida\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/{{eventoB}}/agendas/resumen?from=ayer",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "{{eventoB}}",
+                    "agendas",
+                    "resumen"
+                  ],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "ayer"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "B10 · Fecha que no existe (30 de febrero) → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"mensaje de error claro\", () => pm.expect(pm.response.json().error).to.include(\"to debe ser una fecha válida\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/{{eventoB}}/agendas/resumen?to=2026-02-30",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "{{eventoB}}",
+                    "agendas",
+                    "resumen"
+                  ],
+                  "query": [
+                    {
+                      "key": "to",
+                      "value": "2026-02-30"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "B11 · from mayor que to → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"mensaje de error claro\", () => pm.expect(pm.response.json().error).to.include(\"from no puede ser mayor que to\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/{{eventoB}}/agendas/resumen?from=2026-12-31&to=2026-01-01",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "{{eventoB}}",
+                    "agendas",
+                    "resumen"
+                  ],
+                  "query": [
+                    {
+                      "key": "from",
+                      "value": "2026-12-31"
+                    },
+                    {
+                      "key": "to",
+                      "value": "2026-01-01"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "B12 · Id de evento no numérico → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"mensaje de error claro\", () => pm.expect(pm.response.json().error).to.include(\"numérico\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/abc/agendas/resumen",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "abc",
+                    "agendas",
+                    "resumen"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "B13 · Evento inexistente → 404",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"mensaje de error claro\", () => pm.expect(pm.response.json().error).to.include(\"Evento no encontrado\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/999999999/agendas/resumen",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "999999999",
+                    "agendas",
+                    "resumen"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "2 · Mensual ($month + reto $isoWeek)",
+          "item": [
+            {
+              "name": "B14 · Mensual del evento, año de creación → 200",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set(\"anioB\", pm.collectionVariables.get(\"ultimaB\").slice(0, 4));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "const mes = Number(pm.collectionVariables.get(\"ultimaB\").slice(5, 7));",
+                      "pm.test(\"year y los 12 meses\", () => { pm.expect(b.year).to.eql(Number(pm.collectionVariables.get(\"anioB\"))); pm.expect(b.months.map((m) => m.month)).to.eql([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]); });",
+                      "pm.test(\"las 4 agendas en su mes, con su promedio\", () => pm.expect(b.months[mes - 1]).to.eql({ month: mes, total: 4, edadMinimaPromedio: 12.75 }));",
+                      "pm.test(\"los demás meses en 0\", () => pm.expect(b.months.filter((m) => m.total === 0)).to.have.lengthOf(11));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/agendas/estadisticas/mensual?year={{anioB}}&eventoId={{eventoB}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "agendas",
+                    "estadisticas",
+                    "mensual"
+                  ],
+                  "query": [
+                    {
+                      "key": "year",
+                      "value": "{{anioB}}"
+                    },
+                    {
+                      "key": "eventoId",
+                      "value": "{{eventoB}}"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "B15 · Mensual sin parámetros → 200 con el año actual",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"usa el año actual\", () => pm.expect(b.year).to.eql(new Date().getUTCFullYear()));",
+                      "pm.test(\"cuenta todos los eventos (al menos las 4 de prueba)\", () => pm.expect(b.months.reduce((t, m) => t + m.total, 0)).to.be.at.least(4));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/agendas/estadisticas/mensual",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "agendas",
+                    "estadisticas",
+                    "mensual"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "B16 · year menor que 2000 → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"mensaje de error claro\", () => pm.expect(pm.response.json().error).to.include(\"entre 2000 y 2100\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/agendas/estadisticas/mensual?year=1999",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "agendas",
+                    "estadisticas",
+                    "mensual"
+                  ],
+                  "query": [
+                    {
+                      "key": "year",
+                      "value": "1999"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "B17 · year mayor que 2100 → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"mensaje de error claro\", () => pm.expect(pm.response.json().error).to.include(\"entre 2000 y 2100\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/agendas/estadisticas/mensual?year=2101",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "agendas",
+                    "estadisticas",
+                    "mensual"
+                  ],
+                  "query": [
+                    {
+                      "key": "year",
+                      "value": "2101"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "B18 · eventoId inválido → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"mensaje de error claro\", () => pm.expect(pm.response.json().error).to.include(\"eventoId debe ser\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/agendas/estadisticas/mensual?eventoId=abc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "agendas",
+                    "estadisticas",
+                    "mensual"
+                  ],
+                  "query": [
+                    {
+                      "key": "eventoId",
+                      "value": "abc"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "B19 · Reto: groupBy=week → 200 con semanas ISO",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "// El año ISO es el del jueves de esa semana (cerca del 1 de enero puede no ser el del calendario)",
+                      "const d = new Date(pm.collectionVariables.get(\"ultimaB\"));",
+                      "d.setUTCDate(d.getUTCDate() + 3 - ((d.getUTCDay() + 6) % 7));",
+                      "pm.collectionVariables.set(\"anioIsoB\", d.getUTCFullYear());"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"52 o 53 semanas\", () => pm.expect(b.weeks.length).to.be.within(52, 53));",
+                      "pm.test(\"las 4 agendas en una semana\", () => pm.expect(b.weeks.filter((w) => w.total > 0).map((w) => w.total)).to.eql([4]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/agendas/estadisticas/mensual?groupBy=week&eventoId={{eventoB}}&year={{anioIsoB}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "agendas",
+                    "estadisticas",
+                    "mensual"
+                  ],
+                  "query": [
+                    {
+                      "key": "groupBy",
+                      "value": "week"
+                    },
+                    {
+                      "key": "eventoId",
+                      "value": "{{eventoB}}"
+                    },
+                    {
+                      "key": "year",
+                      "value": "{{anioIsoB}}"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "B20 · Reto: groupBy no permitido → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"mensaje de error claro\", () => pm.expect(pm.response.json().error).to.include(\"groupBy debe ser uno de\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/agendas/estadisticas/mensual?groupBy=day",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "agendas",
+                    "estadisticas",
+                    "mensual"
+                  ],
+                  "query": [
+                    {
+                      "key": "groupBy",
+                      "value": "day"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "3 · Limpieza",
+          "item": [
+            {
+              "name": "B21 · Borrar el evento temporal (y sus agendas) → 204",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"204\", () => pm.response.to.have.status(204));",
+                      "pm.test(\"sin cuerpo\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/{{eventoB}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "{{eventoB}}"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "B22 · Resumen del evento borrado → 404",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"mensaje de error claro\", () => pm.expect(pm.response.json().error).to.include(\"Evento no encontrado\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/{{eventoB}}/agendas/resumen",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "{{eventoB}}",
+                    "agendas",
+                    "resumen"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "B23 · Mensual de un evento sin agendas → 200 en cero (es un filtro)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"12 meses en 0\", () => { pm.expect(b.months).to.have.lengthOf(12); pm.expect(b.months.every((m) => m.total === 0 && m.edadMinimaPromedio === null)).to.eql(true); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/agendas/estadisticas/mensual?eventoId={{eventoB}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "agendas",
+                    "estadisticas",
+                    "mensual"
+                  ],
+                  "query": [
+                    {
+                      "key": "eventoId",
+                      "value": "{{eventoB}}"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "eventoB",
+      "value": ""
+    },
+    {
+      "key": "nombreEventoB",
+      "value": ""
+    },
+    {
+      "key": "primeraFechaB",
+      "value": ""
+    },
+    {
+      "key": "ultimaFechaB",
+      "value": ""
+    },
+    {
+      "key": "ultimaB",
+      "value": ""
+    },
+    {
+      "key": "anioB",
+      "value": ""
+    },
+    {
+      "key": "anioIsoB",
+      "value": ""
+    }
+  ]
+}

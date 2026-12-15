@@ -562,7 +562,10 @@ El campo numérico (*rating* en el enunciado) es `edadMinima` (0 a 21), que ya e
 
 **Índice y `explain`:** en `docs/taller/B.md`. Con el índice (`IXSCAN`) se leen 50 documentos para resumir 50; sin él, 200.
 
-**Pruebas:** `tests/estadistica.test.js` (`npm test`): reglas del servicio con mocks y el pipeline contra MongoDB real en la base temporal `kromaevents_test_b`; esta segunda parte se omite si Mongo no está levantado.
+**Pruebas:**
+
+- Postman: `postman/G02_TallerU2_B.postman_collection.json`, carpeta «Taller · B · Daniel Villa», 24 peticiones y 56 aserciones. Crea su propio evento con 4 agendas y lo borra al final, así que pasa varias veces seguidas. Requiere `npm run db:seed`.
+- Automáticas: `tests/estadistica.test.js` (`npm test`), con las reglas del servicio (mocks) y el pipeline contra MongoDB real en la base temporal `kromaevents_test_b`; esta segunda parte se omite si Mongo no está levantado.
 
 ## Declaración de uso de IA (Taller U2 · Tarjeta B)
 
