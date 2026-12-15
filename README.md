@@ -570,8 +570,8 @@ El campo numérico (*rating* en el enunciado) es `edadMinima` (0 a 21), que ya e
 ## Declaración de uso de IA (Taller U2 · Tarjeta B)
 
 - Herramienta usada: Claude Code (Anthropic).
-- Para qué la usé: para generar el código de la tarjeta (repositorio, servicio, controlador y rutas), las pruebas y esta documentación.
-- Qué verifiqué o corregí yo: (completar)
+- Para qué la usé: Como guía en la escritura del código de la tarjeta (repositorio, servicio, controlador y rutas), así como para generar las pruebas de la tarjeta y esta documentación.
+- Qué verifiqué o corregí yo: Verifique que todo funcione correctamente para la tarjeta B.
 
 ## Integrentes
 
