@@ -558,6 +558,19 @@ El campo numérico (*rating* en el enunciado) es `edadMinima` (0 a 21), que ya e
 
 **Consultas por petición:** resumen = 1 PostgreSQL (evento) + 1 MongoDB (`aggregate`) · mensual = 1 MongoDB. No cambia con la cantidad de agendas. Si un parámetro es inválido (400) no se consulta ninguna base.
 
+**Capas:** `evento.routes.js` y `agenda.routes.js` → `controllers/estadistica.controller.js` → `services/estadistica.service.js` → `repositories/estadistica.repository.js` (MongoDB) y `repositories/evento.repository.js` (PostgreSQL, el del laboratorio). `/estadisticas/mensual` se declara antes de `/:id`.
+
+**Índice y `explain`:** en `docs/taller/B.md`. Con el índice (`IXSCAN`) se leen 50 documentos para resumir 50; sin él, 200.
+
+**Pruebas:** `tests/estadistica.test.js` (`npm test`): reglas del servicio con mocks y el pipeline contra MongoDB real en la base temporal `kromaevents_test_b`; esta segunda parte se omite si Mongo no está levantado.
+
+## Declaración de uso de IA (Taller U2 · Tarjeta B)
+
+- Herramienta usada: Claude Code (Anthropic).
+- Para qué la usé: para generar el código de la tarjeta (repositorio, servicio, controlador y rutas), las pruebas y esta documentación.
+- Qué verifiqué o corregí yo: (completar)
+
 ## Integrentes
 
 - Bonilla David: Realizo la tarjeta A.
+- Villa Daniel: Realizó la tarjeta B.
