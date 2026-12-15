@@ -3,6 +3,7 @@ const eventoController = require("../controllers/evento.controller");
 const resenaController = require("../controllers/resena.controller");
 const categoriaController = require("../controllers/categoria.controller");
 const agendaController = require("../controllers/agenda.controller");
+const estadisticaController = require("../controllers/estadistica.controller");
 const { authenticateToken, requireRole } = require("../middlewares/auth");
 
 // Rutas CRUD de /api/eventos
@@ -19,6 +20,7 @@ router.delete("/:id", onlyAdmin, eventoController.remove);
 router.get("/:id/resenas", resenaController.listByEvento);
 router.post("/:id/resenas", authenticateToken, resenaController.create);
 router.get("/:id/agendas", agendaController.listByEvento);
+router.get("/:id/agendas/resumen", estadisticaController.resumenPorEvento); // Taller U2 · Tarjeta B
 router.put("/:id/categorias", onlyAdmin, categoriaController.setEventoCategorias);
 
 module.exports = router;
