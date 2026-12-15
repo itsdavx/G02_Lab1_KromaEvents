@@ -492,3 +492,46 @@ npm test      # node:test, sin dependencias extra: 37 pruebas
 - Herramienta(s) usada(s): Claude (Anthropic)
 - Para qué la usamos: (completar)
 - Qué verificamos o corregimos nosotros: (completar)
+
+---
+
+# Taller U2 · Nuevas funcionalidades con MongoDB
+
+Nombres del enunciado adaptados a KromaEvents: *Review* → **Agenda** (colección `agendas`, MongoDB), *Product* → **Evento** (PostgreSQL), *tags* → `etiquetas`, *channel* → `tipo`, `/api/users/me` → `/api/me`.
+
+## Taller U2 · Tarjeta A · Respuestas y «útil» · Bonilla Caiza David Alejandro
+
+| Método | Ruta | Rol | Body | Respuestas |
+|---|---|---|---|---|
+| POST | /api/agendas/:id/respuestas | Autenticado | `{ texto }` (3–300 caracteres) | 201 la respuesta `{ _id, userId, autor, texto, createdAt }` · 400 texto < 3 o > 300, o id mal formado · 401 sin token · 404 agenda (o usuario del token inexistente) |
+| DELETE | /api/agendas/:id/respuestas/:respuestaId | Quien respondió o ADMIN | — | 204 · 400 id mal formado · 401 sin token · 403 no es quien respondió ni ADMIN · 404 agenda o respuesta |
+| PUT | /api/agendas/:id/util | Autenticado | — | 200 `{ agendaId, totalUtil, marcadoPorMi }` (marcar dos veces no duplica) · 401 sin token · 403 es su propia agenda · 404 agenda |
+| DELETE | /api/agendas/:id/util | Autenticado | — | 200 `{ agendaId, totalUtil, marcadoPorMi }` (idempotente) · 401 sin token · 404 agenda |
+| GET | /api/agendas?sort=-util | Público | — | Reto: 200 lista del laboratorio ordenada por cantidad de útiles · 400 sort no permitido |
+
+Un token inválido o expirado responde 403, igual que en el resto de la API (`middlewares/auth.js`).
+
+**Modelo** (`src/models/agenda.js`, fase 1): en cada agenda se agregan `respuestas: [respuestaSchema]` (subdocumento con su propio `_id`, `userId`, `autor`, `texto` de 3 a 300 caracteres con `trim` y `createdAt`), `utilPor: [Number]` (ids de usuario), el virtual `totalUtil = utilPor.length` y, para el reto, `contadorUtil` guardado.
+
+- **Respuestas embebidas y no referenciadas** porque siempre se leen junto con la agenda (`GET /api/agendas/:id` las trae en la misma consulta), nunca se consultan solas y son pocas y cortas por agenda, así que el documento no crece sin límite.
+- **El autor se copia de PostgreSQL** (`users.name`, con `repositories/user.repository.js`) al responder, en vez de unirlo en cada lectura: es un dato que casi no cambia y así leer una agenda no necesita ir a PostgreSQL. El `userId` sale siempre del JWT; si el body manda `userId` o `autor`, se ignoran.
+- **Una sola escritura atómica por cambio**, sin leer el arreglo para volver a guardarlo: `$push` con `runValidators` (Mongoose valida el texto antes de enviar la escritura), `$pull` para borrar la respuesta o la marca, y `$addToSet` para marcar, que no repite el id aunque lleguen dos peticiones a la vez.
+- **Reto `?sort=-util`:** un índice o un `sort` no pueden usar un virtual, por eso `contadorUtil` se guarda y se actualiza con `$inc` **en la misma escritura** que `$addToSet`/`$pull`. El filtro `utilPor: { $ne: userId }` (o `utilPor: userId` al quitar) hace que el `$inc` solo corra cuando la marca de verdad cambia, así el contador nunca se desfasa. `_id` desempata para paginar estable.
+- `POST /api/agendas` descarta `respuestas`, `utilPor` y `contadorUtil` del body: solo cambian con sus endpoints.
+
+**Consultas por petición:** responder = 1 PostgreSQL + 1 MongoDB · borrar respuesta = 1 lectura (solo esa respuesta, con `$elemMatch`) + 1 `$pull` · marcar o quitar útil = 1 escritura en el caso normal, y 1 lectura extra solo si no cambió nada (para decidir 404, 403 o «ya estaba»).
+
+**Capas:** `agenda.routes.js` → `controllers/interaccion.controller.js` → `services/interaccion.service.js` → `repositories/interaccion.repository.js` (MongoDB) y `repositories/user.repository.js` (PostgreSQL) → modelo `Agenda`. Solo los repositorios usan el modelo o Prisma.
+
+**Frontend básico:** `public/taller-a/` (HTML, CSS y JS sin dependencias), servido por la API en `http://localhost:3000/taller-a/`. Permite iniciar sesión, listar agendas (con el orden del reto), ver el detalle con sus respuestas, responder, borrar una respuesta y marcar o quitar «útil». Muestra el método, la ruta, el código HTTP y el JSON de cada petición, así que también sirve para ver los errores (400, 403, 404) en la sustentación.
+
+**Pruebas:**
+
+- Postman: `postman/G02_TallerU2_A.postman_collection.json`, carpeta «Taller · A · David Bonilla», 33 peticiones y 64 aserciones. Crea su propia agenda y la borra al final, así que pasa varias veces seguidas. Requiere `npm run db:seed`.
+- Unitarias: `tests/interaccion.test.js` (`npm test`), con los repositorios reemplazados por mocks.
+
+## Declaración de uso de IA (Taller U2 · Tarjeta A)
+
+- Herramienta usada: Claude Code (Anthropic).
+- Para qué la usé: generó la implementación de la tarjeta A (repositorios, servicio, controlador, rutas y cambios del modelo), el frontend de `public/taller-a/`, la colección de Postman, las pruebas unitarias y esta sección del README. También configuró el entorno local con Docker.
+- Qué verifiqué o corregí yo: (completar: qué revisaste, qué probaste y qué entendiste o cambiaste)
