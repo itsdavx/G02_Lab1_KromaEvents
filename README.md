@@ -536,6 +536,44 @@ Un token inválido o expirado responde 403, igual que en el resto de la API (`mi
 - Para qué la usé: para verificar que todo funcione correctamente, y honestamente para realizar un frontend basico para que se evidencie el uso de los endpoints.
 - Qué verifiqué o corregí yo: Verifique que todo funcione correctamente para la tarjeta A
 
+## Taller U2 · Tarjeta B · Estadísticas de agendas · Villa Andrango José Daniel
+
+El campo numérico (*rating* en el enunciado) es `edadMinima` (0 a 21), que ya existía en el modelo del laboratorio.
+
+| Método | Ruta | Rol | Body | Respuestas |
+|---|---|---|---|---|
+| GET | /api/eventos/:id/agendas/resumen | Público | — (query: `from`, `to` en AAAA-MM-DD, opcionales) | 200 `{ evento, total, edadMinimaPromedio, ultimaAgendaEn, distribucionEdad, porTipo, topEtiquetas }` · 400 id no numérico, fecha inválida o `from` > `to` · 404 evento |
+| GET | /api/agendas/estadisticas/mensual | Público | — (query: `year`, `eventoId`, `groupBy`, opcionales) | 200 `{ year, months: [{ month, total, edadMinimaPromedio }] }` · 400 `year` fuera de 2000–2100, `eventoId` inválido o `groupBy` distinto de `month` y `week` |
+| GET | /api/agendas/estadisticas/mensual?groupBy=week | Público | — | Reto: 200 `{ year, weeks: [{ week, total, edadMinimaPromedio }] }` con semanas ISO |
+
+**Modelo:** no cambia. Se usan campos del laboratorio (`eventoId`, `createdAt`, `edadMinima`, `tipo`, `etiquetas`) y su índice `{ eventoId: 1, createdAt: -1 }`.
+
+- **Se calcula al leer y no se guarda un contador**, porque el resumen acepta cualquier rango de fechas: un total guardado solo serviría para uno. Con el índice, MongoDB lee únicamente las agendas del evento dentro del rango.
+- **Un solo `aggregate` con `$facet`** saca los cuatro resúmenes (general, distribución, por tipo y etiquetas) en un viaje a la base. El `$match` va **antes** del `$facet`: es la única etapa que puede usar el índice.
+- **Distribución por rangos de edad:** con 22 edades posibles, una fila por valor no resume nada, así que `$bucket` agrupa en 5 rangos: 0 (todo público), 1–11, 12–15, 16–17 y 18–21. Los 5 aparecen siempre, aunque tengan 0.
+- **`$unwind` en las etiquetas** porque cada agenda tiene un arreglo: se separa en una fila por etiqueta para poder contarlas. Devuelve las 3 más usadas; si empatan, por orden alfabético.
+- **404 del evento, pero no de `eventoId` en el mensual:** en la primera ruta el evento es el recurso que se pide; en la segunda `eventoId` es solo un filtro, y un filtro sin coincidencias responde 200 con totales en 0.
+- **Meses y semanas sin agendas** salen con `total: 0` y `edadMinimaPromedio: null` (no hay nada que promediar).
+- **Fechas en UTC**, como se guarda `createdAt`. `to` incluye el día completo, igual que en `/api/admin/reservas`.
+
+**Consultas por petición:** resumen = 1 PostgreSQL (evento) + 1 MongoDB (`aggregate`) · mensual = 1 MongoDB. No cambia con la cantidad de agendas. Si un parámetro es inválido (400) no se consulta ninguna base.
+
+**Capas:** `evento.routes.js` y `agenda.routes.js` → `controllers/estadistica.controller.js` → `services/estadistica.service.js` → `repositories/estadistica.repository.js` (MongoDB) y `repositories/evento.repository.js` (PostgreSQL, el del laboratorio). `/estadisticas/mensual` se declara antes de `/:id`.
+
+**Índice y `explain`:** en `docs/taller/B.md`. Con el índice (`IXSCAN`) se leen 50 documentos para resumir 50; sin él, 200.
+
+**Pruebas:**
+
+- Postman: `postman/G02_TallerU2_B.postman_collection.json`, carpeta «Taller · B · Daniel Villa», 24 peticiones y 56 aserciones. Crea su propio evento con 4 agendas y lo borra al final, así que pasa varias veces seguidas. Requiere `npm run db:seed`.
+- Automáticas: `tests/estadistica.test.js` (`npm test`), con las reglas del servicio (mocks) y el pipeline contra MongoDB real en la base temporal `kromaevents_test_b`; esta segunda parte se omite si Mongo no está levantado.
+
+## Declaración de uso de IA (Taller U2 · Tarjeta B)
+
+- Herramienta usada: Claude Code (Anthropic).
+- Para qué la usé: Como guía en la escritura del código de la tarjeta (repositorio, servicio, controlador y rutas), así como para generar las pruebas de la tarjeta y esta documentación.
+- Qué verifiqué o corregí yo: Verifique que todo funcione correctamente para la tarjeta B.
+
 ## Integrentes
 
 - Bonilla David: Realizo la tarjeta A.
+- Villa Daniel: Realizó la tarjeta B.
