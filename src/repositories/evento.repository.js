@@ -6,4 +6,14 @@ const findById = (id) => prisma.evento.findUnique({ where: { id }, select: resum
 
 const findManyByIds = (ids) => prisma.evento.findMany({ where: { id: { in: ids } }, select: resumen });
 
-module.exports = { findById, findManyByIds };
+// Taller U2 · Tarjeta C · todos los eventos del ranking en UNA consulta, con filtro opcional por categoría
+const findManyForRanking = (ids, categoria) =>
+  prisma.evento.findMany({
+    where: {
+      id: { in: ids },
+      ...(categoria && { categorias: { some: { nombre: { equals: categoria, mode: "insensitive" } } } }),
+    },
+    select: resumen,
+  });
+
+module.exports = { findById, findManyByIds, findManyForRanking };

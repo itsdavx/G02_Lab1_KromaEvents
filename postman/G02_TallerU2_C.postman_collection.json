@@ -1,0 +1,1551 @@
+{
+  "info": {
+    "name": "G02_TallerU2_C",
+    "description": "Taller U2 · Tarjeta C · Ranking que une las dos bases (KromaEvents). Crea su usuario, su categoría y sus eventos, y borra los eventos al final. Requiere npm run db:seed (usuario admin).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "userTokenC",
+      "value": ""
+    },
+    {
+      "key": "sello",
+      "value": ""
+    },
+    {
+      "key": "correoC",
+      "value": ""
+    },
+    {
+      "key": "categoriaC",
+      "value": ""
+    },
+    {
+      "key": "nombreCategoriaC",
+      "value": ""
+    },
+    {
+      "key": "eventoC1",
+      "value": ""
+    },
+    {
+      "key": "eventoC2",
+      "value": ""
+    },
+    {
+      "key": "eventoC3",
+      "value": ""
+    },
+    {
+      "key": "agendaC",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Taller · C · Laura Quiroz",
+      "item": [
+        {
+          "name": "0 · Preparación",
+          "item": [
+            {
+              "name": "C00 · Login ADMIN → token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"trae token\", () => pm.expect(b.token).to.be.a(\"string\"));",
+                      "pm.collectionVariables.set(\"token\", b.token);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"email\": \"admin@kromaevents.com\", \"password\": \"Admin123*\" }"
+                }
+              }
+            },
+            {
+              "name": "C01 · Registrar usuario nuevo → 201",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set(\"sello\", Date.now());",
+                      "pm.collectionVariables.set(\"correoC\", `tarjetac.${pm.collectionVariables.get(\"sello\")}@correo.com`);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"devuelve el usuario con su correo\", () => pm.expect(b.user.email).to.eql(pm.collectionVariables.get(\"correoC\")));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"email\": \"{{correoC}}\", \"password\": \"Clave12345*\", \"name\": \"Usuario Tarjeta C\" }"
+                }
+              }
+            },
+            {
+              "name": "C02 · Login del usuario → userToken",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"trae token\", () => pm.expect(b.token).to.be.a(\"string\"));",
+                      "pm.collectionVariables.set(\"userTokenC\", b.token);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"email\": \"{{correoC}}\", \"password\": \"Clave12345*\" }"
+                }
+              }
+            },
+            {
+              "name": "C03 · Crear categoría única → categoriaC",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.collectionVariables.set(\"categoriaC\", b.id);",
+                      "pm.collectionVariables.set(\"nombreCategoriaC\", b.nombre);",
+                      "pm.test(\"tiene nombre\", () => pm.expect(b.nombre).to.be.a(\"string\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/categorias",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "categorias"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"nombre\": \"RankingC {{sello}}\" }"
+                }
+              }
+            },
+            {
+              "name": "C04 · Crear evento temporal 1 → eventoC1",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"tiene id\", () => pm.expect(b.id).to.be.a(\"number\"));",
+                      "pm.collectionVariables.set(\"eventoC1\", b.id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"nombre\": \"Evento C1 {{sello}}\", \"fecha\": \"2027-03-20\", \"lugar\": \"Sala Kroma, Sangolquí\", \"capacidad\": 50, \"precio\": 10 }"
+                }
+              }
+            },
+            {
+              "name": "C05 · Asignar la categoría al evento 1",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"quedó con la categoría\", () => pm.expect(b.categorias.map((c) => c.id)).to.include(Number(pm.collectionVariables.get(\"categoriaC\"))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/{{eventoC1}}/categorias",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "{{eventoC1}}",
+                    "categorias"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"categoriaIds\": [{{categoriaC}}] }"
+                }
+              }
+            },
+            {
+              "name": "C06 · Crear evento temporal 2 → eventoC2",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"tiene id\", () => pm.expect(b.id).to.be.a(\"number\"));",
+                      "pm.collectionVariables.set(\"eventoC2\", b.id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"nombre\": \"Evento C2 {{sello}}\", \"fecha\": \"2027-03-20\", \"lugar\": \"Sala Kroma, Sangolquí\", \"capacidad\": 50, \"precio\": 10 }"
+                }
+              }
+            },
+            {
+              "name": "C07 · Asignar la categoría al evento 2",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"quedó con la categoría\", () => pm.expect(b.categorias.map((c) => c.id)).to.include(Number(pm.collectionVariables.get(\"categoriaC\"))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/{{eventoC2}}/categorias",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "{{eventoC2}}",
+                    "categorias"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"categoriaIds\": [{{categoriaC}}] }"
+                }
+              }
+            },
+            {
+              "name": "C08 · Crear evento temporal 3 → eventoC3",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"tiene id\", () => pm.expect(b.id).to.be.a(\"number\"));",
+                      "pm.collectionVariables.set(\"eventoC3\", b.id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"nombre\": \"Evento C3 {{sello}}\", \"fecha\": \"2027-03-20\", \"lugar\": \"Sala Kroma, Sangolquí\", \"capacidad\": 50, \"precio\": 10 }"
+                }
+              }
+            },
+            {
+              "name": "C09 · Asignar la categoría al evento 3",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"quedó con la categoría\", () => pm.expect(b.categorias.map((c) => c.id)).to.include(Number(pm.collectionVariables.get(\"categoriaC\"))));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/{{eventoC3}}/categorias",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "{{eventoC3}}",
+                    "categorias"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"categoriaIds\": [{{categoriaC}}] }"
+                }
+              }
+            },
+            {
+              "name": "C10 · Agenda 1 · evento 1, edad mínima 21 → 201",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"queda en el evento\", () => pm.expect(b.eventoId).to.eql(Number(pm.collectionVariables.get(\"eventoC1\"))));",
+                      "pm.collectionVariables.set(\"agendaC\", b._id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/agendas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "agendas"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenC}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"eventoId\": {{eventoC1}}, \"titulo\": \"Agenda 1 de la Tarjeta C\", \"tipo\": \"taller\", \"edadMinima\": 21, \"contacto\": \"tarjeta.c@kromaevents.com\", \"actividades\": [{ \"hora\": \"18:00\", \"titulo\": \"Apertura\" }] }"
+                }
+              }
+            },
+            {
+              "name": "C11 · Agenda 2 · evento 1, edad mínima 18 → 201",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"queda en el evento\", () => pm.expect(b.eventoId).to.eql(Number(pm.collectionVariables.get(\"eventoC1\"))));",
+                      "pm.collectionVariables.set(\"agendaC\", b._id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/agendas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "agendas"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenC}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"eventoId\": {{eventoC1}}, \"titulo\": \"Agenda 2 de la Tarjeta C\", \"tipo\": \"taller\", \"edadMinima\": 18, \"contacto\": \"tarjeta.c@kromaevents.com\", \"actividades\": [{ \"hora\": \"18:00\", \"titulo\": \"Apertura\" }] }"
+                }
+              }
+            },
+            {
+              "name": "C12 · Agenda 3 · evento 2, edad mínima 21 → 201",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"queda en el evento\", () => pm.expect(b.eventoId).to.eql(Number(pm.collectionVariables.get(\"eventoC2\"))));",
+                      "pm.collectionVariables.set(\"agendaC\", b._id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/agendas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "agendas"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenC}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"eventoId\": {{eventoC2}}, \"titulo\": \"Agenda 3 de la Tarjeta C\", \"tipo\": \"taller\", \"edadMinima\": 21, \"contacto\": \"tarjeta.c@kromaevents.com\", \"actividades\": [{ \"hora\": \"18:00\", \"titulo\": \"Apertura\" }] }"
+                }
+              }
+            },
+            {
+              "name": "C13 · Agenda 4 · evento 3, edad mínima 12 → 201",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"queda en el evento\", () => pm.expect(b.eventoId).to.eql(Number(pm.collectionVariables.get(\"eventoC3\"))));",
+                      "pm.collectionVariables.set(\"agendaC\", b._id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/agendas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "agendas"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenC}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"eventoId\": {{eventoC3}}, \"titulo\": \"Agenda 4 de la Tarjeta C\", \"tipo\": \"taller\", \"edadMinima\": 12, \"contacto\": \"tarjeta.c@kromaevents.com\", \"actividades\": [{ \"hora\": \"18:00\", \"titulo\": \"Apertura\" }] }"
+                }
+              }
+            },
+            {
+              "name": "C14 · Agenda 5 · evento 3, edad mínima 12 → 201",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"queda en el evento\", () => pm.expect(b.eventoId).to.eql(Number(pm.collectionVariables.get(\"eventoC3\"))));",
+                      "pm.collectionVariables.set(\"agendaC\", b._id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/agendas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "agendas"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenC}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"eventoId\": {{eventoC3}}, \"titulo\": \"Agenda 5 de la Tarjeta C\", \"tipo\": \"taller\", \"edadMinima\": 12, \"contacto\": \"tarjeta.c@kromaevents.com\", \"actividades\": [{ \"hora\": \"18:00\", \"titulo\": \"Apertura\" }] }"
+                }
+              }
+            },
+            {
+              "name": "C15 · Agenda 6 · evento 3, edad mínima 13 → 201",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"queda en el evento\", () => pm.expect(b.eventoId).to.eql(Number(pm.collectionVariables.get(\"eventoC3\"))));",
+                      "pm.collectionVariables.set(\"agendaC\", b._id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/agendas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "agendas"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenC}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"eventoId\": {{eventoC3}}, \"titulo\": \"Agenda 6 de la Tarjeta C\", \"tipo\": \"taller\", \"edadMinima\": 13, \"contacto\": \"tarjeta.c@kromaevents.com\", \"actividades\": [{ \"hora\": \"18:00\", \"titulo\": \"Apertura\" }] }"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "1 · Ranking ($group + una consulta a PostgreSQL)",
+          "item": [
+            {
+              "name": "C16 · Ranking por categoría → 200 ordenado",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"orden por promedio\", () => pm.expect(b.data.map((f) => f.evento.id)).to.eql([Number(pm.collectionVariables.get(\"eventoC2\")), Number(pm.collectionVariables.get(\"eventoC1\")), Number(pm.collectionVariables.get(\"eventoC3\"))]));",
+                      "pm.test(\"position consecutiva\", () => pm.expect(b.data.map((f) => f.position)).to.eql([1, 2, 3]));",
+                      "pm.test(\"average con 1 decimal y total\", () => { pm.expect(b.data.map((f) => f.average)).to.eql([21, 19.5, 12.3]); pm.expect(b.data.map((f) => f.total)).to.eql([1, 2, 3]); });",
+                      "pm.test(\"minReviews por defecto 1\", () => pm.expect(b.minReviews).to.eql(1));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/ranking?category={{nombreCategoriaC}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "ranking"
+                  ],
+                  "query": [
+                    {
+                      "key": "category",
+                      "value": "{{nombreCategoriaC}}"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "C17 · Ranking sin parámetros → 200 (máximo 5)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"valores por defecto\", () => { pm.expect(b.minReviews).to.eql(1); pm.expect(b.category).to.eql(null); pm.expect(b.data.length).to.be.at.most(5); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/ranking",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "ranking"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "C18 · Ranking con minReviews=2 → 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"excluye el evento con 1 agenda\", () => pm.expect(b.data.map((f) => f.evento.id)).to.eql([Number(pm.collectionVariables.get(\"eventoC1\")), Number(pm.collectionVariables.get(\"eventoC3\"))]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/ranking?minReviews=2&category={{nombreCategoriaC}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "ranking"
+                  ],
+                  "query": [
+                    {
+                      "key": "minReviews",
+                      "value": "2"
+                    },
+                    {
+                      "key": "category",
+                      "value": "{{nombreCategoriaC}}"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "C19 · Ranking con limit=1 → 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"solo el primero\", () => pm.expect(b.data.map((f) => f.evento.id)).to.eql([Number(pm.collectionVariables.get(\"eventoC2\"))]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/ranking?limit=1&category={{nombreCategoriaC}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "ranking"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "1"
+                    },
+                    {
+                      "key": "category",
+                      "value": "{{nombreCategoriaC}}"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "C20 · Ranking de una categoría sin eventos → 200 vacío",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"data vacío\", () => pm.expect(b.data).to.eql([]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/ranking?category=NoExiste{{sello}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "ranking"
+                  ],
+                  "query": [
+                    {
+                      "key": "category",
+                      "value": "NoExiste{{sello}}"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "C21 · Ranking con minReviews=0 → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"explica el error\", () => pm.expect(b.error).to.include(\"minReviews\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/ranking?minReviews=0",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "ranking"
+                  ],
+                  "query": [
+                    {
+                      "key": "minReviews",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "C22 · Ranking con limit=abc → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"explica el error\", () => pm.expect(b.error).to.include(\"limit\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/ranking?limit=abc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "ranking"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "abc"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "2 · Mis agendas",
+          "item": [
+            {
+              "name": "C23 · ADMIN responde una agenda (para comprobar que no sale)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"respuesta creada\", () => pm.expect(b.texto).to.eql(\"Respuesta de prueba\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/agendas/{{agendaC}}/respuestas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "agendas",
+                    "{{agendaC}}",
+                    "respuestas"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"texto\": \"Respuesta de prueba\" }"
+                }
+              }
+            },
+            {
+              "name": "C24 · Mis agendas → 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"solo las 6 del usuario\", () => { pm.expect(b.total).to.eql(6); pm.expect(b.page).to.eql(1); pm.expect(b.limit).to.eql(10); pm.expect(b.pages).to.eql(1); });",
+                      "pm.test(\"más recientes primero\", () => pm.expect(b.data[0]._id).to.eql(pm.collectionVariables.get(\"agendaC\")));",
+                      "pm.test(\"cada una con su evento\", () => b.data.forEach((a) => pm.expect(a.evento.id).to.eql(a.eventoId)));",
+                      "pm.test(\"sin respuestas ni útiles\", () => b.data.forEach((a) => pm.expect(a).to.not.have.any.keys(\"respuestas\", \"utilPor\", \"contadorUtil\", \"totalUtil\")));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/agendas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "agendas"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenC}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "C25 · Mis agendas page=2&limit=4 → 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"segunda página\", () => { pm.expect(b.data.length).to.eql(2); pm.expect(b.pages).to.eql(2); });"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/agendas?page=2&limit=4",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "agendas"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "2"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "4"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenC}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "C26 · Mis agendas page=0 → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"explica el error\", () => pm.expect(b.error).to.include(\"page\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/agendas?page=0",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "agendas"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenC}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "C27 · Mis agendas limit=abc → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"explica el error\", () => pm.expect(b.error).to.include(\"limit\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/agendas?limit=abc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "agendas"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "abc"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenC}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "C28 · Mis agendas sin token → 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"401\", () => pm.response.to.have.status(401));",
+                      "pm.test(\"explica el error\", () => pm.expect(b.error).to.include(\"token\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/me/agendas",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "me",
+                    "agendas"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "3 · Limpieza",
+          "item": [
+            {
+              "name": "C29 · Borrar el evento temporal 1 (y sus agendas) → 204",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"204\", () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/{{eventoC1}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "{{eventoC1}}"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "C30 · Borrar el evento temporal 2 (y sus agendas) → 204",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"204\", () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/{{eventoC2}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "{{eventoC2}}"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "C31 · Borrar el evento temporal 3 (y sus agendas) → 204",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"204\", () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/{{eventoC3}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "{{eventoC3}}"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
