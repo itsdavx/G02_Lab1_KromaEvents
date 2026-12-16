@@ -28,6 +28,11 @@ const fromMongoose = (err) => {
 
 // Manejador de errores: 4 parámetros. Responde siempre en JSON.
 const errorHandler = (err, req, res, next) => {
+  // Taller U2 · Tarjeta D · índice único de MongoDB violado (E11000) → 409 Conflict
+  if (err.code === 11000) {
+    const campos = Object.keys(err.keyValue ?? err.keyPattern ?? {}).join(", ") || "campo único";
+    return res.status(409).json({ error: `Ya existe un registro con ese valor único (${campos})` });
+  }
   const mongo = fromMongoose(err);
   if (mongo) return res.status(mongo.status).json(mongo.body);
   const mapped = fromPrisma(err);
