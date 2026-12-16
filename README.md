@@ -603,8 +603,45 @@ Valores por defecto: ranking `minReviews=1` y `limit=5` (si piden más de 50, se
 
 - Quiroz Laura: Usé Claude como apoyo en el código, las pruebas y la documentación.
 
+## Taller U2 · Tarjeta D · Favoritos · Sánchez Verduga Julio Esteban
+
+*Favorite* → **Favorito** (colección nueva `favoritos`, MongoDB) y *Product* → **Evento** (PostgreSQL): el usuario guarda eventos como favoritos.
+
+| Método | Ruta | Rol | Body | Respuestas |
+|---|---|---|---|---|
+| POST | /api/favoritos | Autenticado | `{ eventoId, nota? }` (`eventoId` entero ≥ 1; `nota` hasta 100 caracteres) | 201 el favorito con su evento `{ _id, userId, eventoId, nota, createdAt, evento }` · 400 `eventoId` falta o no es entero positivo, o `nota` inválida · 401 sin token · 404 evento · 409 ya es favorito |
+| GET | /api/favoritos | Autenticado | — (query: `page`, `limit`) | 200 `{ data, total, page, limit, pages }` (más recientes primero, cada uno con su evento) · 400 `page` o `limit` inválidos · 401 sin token |
+| DELETE | /api/favoritos/:eventoId | Autenticado | — | 204 · 400 `eventoId` no es entero positivo · 401 sin token · 404 no estaba en sus favoritos |
+
+Valores por defecto: `page=1` y `limit=10` (más de 50 responde 400, como en `GET /api/me/agendas`). El `userId` sale siempre del JWT: si el body manda `userId`, se ignora, y cada usuario solo ve y borra sus propios favoritos. Un token inválido o expirado responde 403, como en el resto de la API.
+
+**Modelo** (`src/models/favorito.js`): colección `favoritos` con `userId`, `eventoId`, `nota` (opcional, `trim`, máximo 100) y `createdAt`. Es **referenciada**: guarda solo los ids del usuario y del evento, que viven en PostgreSQL.
+
+- **Colección propia y no un arreglo dentro de otro documento:** los favoritos se consultan y se borran solos, y un usuario puede tener muchos. Como documentos sueltos, cada alta o baja es una escritura pequeña y se pueden paginar con un índice.
+- **Referenciado y no copiado:** el nombre, la fecha y los cupos del evento cambian, así que se leen de PostgreSQL al listar y nunca quedan desactualizados.
+- **Índice único `{ userId: 1, eventoId: 1 }`** porque es la base de datos la que garantiza que un usuario no repita un evento, incluso si llegan dos peticiones a la vez. Si se buscara primero «¿ya existe?» y después se insertara, dos peticiones simultáneas podrían pasar las dos la búsqueda. Con el índice, la segunda inserción falla con `E11000` y `middlewares/errorHandler.js` la convierte en **409**. Se comprobó con 10 peticiones simultáneas al mismo evento: 1 responde 201 y 9 responden 409.
+- **Índice `{ userId: 1, createdAt: -1 }`** para «mis favoritos»: filtra por usuario y ya viene ordenado del más reciente al más antiguo. El listado ordena solo por `createdAt` porque, con `explain`, agregar `_id` al orden hacía que MongoDB dejara de usar este índice y ordenara en memoria (revisaba 60 documentos para devolver 10, contra 10 con el índice).
+- **Se valida en PostgreSQL antes de escribir** porque MongoDB no tiene claves foráneas: sin esa consulta se podría guardar el favorito de un evento que no existe. Primero `evento.repository.findById` (404 si no está) y después una sola escritura en MongoDB. Los errores 400 se detectan antes de consultar cualquier base.
+- **Reto:** al borrar un evento (`evento.service.remove`), después de borrarlo en PostgreSQL se borran también sus favoritos en MongoDB, igual que sus agendas del hito 6.
+
+**Consultas por petición:** agregar = 1 PostgreSQL + 1 MongoDB · listar = 2 MongoDB (página y total, en paralelo) + 1 PostgreSQL con `in` para todos los eventos de la página (sin N+1) · quitar = 1 MongoDB (`deleteOne` con `userId` y `eventoId`).
+
+**Capas:** `routes/favorito.routes.js` (montada en `routes/index.js`) → `controllers/favorito.controller.js` → `services/favorito.service.js` → `repositories/favorito.repository.js` (MongoDB) y `repositories/evento.repository.js` (PostgreSQL, el del laboratorio) → modelo `Favorito`. Solo los repositorios usan el modelo o Prisma.
+
+**Pruebas:**
+
+- Postman: `postman/G02_TallerU2_D.postman_collection.json`, carpeta «Taller · D · Julio Sánchez», 30 peticiones y 68 aserciones. Crea sus dos usuarios y sus dos eventos y borra los eventos al final, así que pasa varias veces seguidas. Requiere `npm run db:seed` (usuario admin).
+- Automáticas: `tests/favorito.test.js` (`npm test`), con las reglas del servicio (mocks), el 409 del manejador de errores y el índice único contra MongoDB real en la base temporal `kromaevents_test_d`. Esta última parte se omite si Mongo no está levantado.
+
+## Declaración de uso de IA (Taller U2 · Tarjeta D)
+
+- Herramienta usada: Claude (Anthropic).
+- Para qué la usé: para entender lo que pedía la tarjeta, como apoyo en el código de las capas (modelo, repositorio, servicio, controlador y rutas), en las pruebas y en esta documentación.
+- Qué verifiqué o corregí yo: ejecuté la colección de Postman y `npm test`, y revisé que el 409 lo dé el índice único y que la validación en PostgreSQL vaya antes de escribir en MongoDB.
+
 ## Integrentes
 
 - Bonilla David: Realizo la tarjeta A.
 - Villa Daniel: Realizó la tarjeta B.
 - Quiroz Laura: Realizó la tarjeta C.
+- Sánchez Julio: Realizó la tarjeta D.
