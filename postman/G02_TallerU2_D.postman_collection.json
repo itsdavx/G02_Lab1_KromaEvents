@@ -1,0 +1,1416 @@
+{
+  "info": {
+    "name": "G02_TallerU2_D",
+    "description": "Taller U2 · Tarjeta D · Favoritos (KromaEvents). Colección favoritos en MongoDB con índice único { userId, eventoId }. Crea sus dos usuarios y sus dos eventos y borra los eventos al final, así que se puede ejecutar varias veces seguidas. Requiere npm run db:seed (usuario admin).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Taller · D · Julio Sánchez",
+      "item": [
+        {
+          "name": "0 · Preparación",
+          "item": [
+            {
+              "name": "D00 · Login ADMIN → token",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"trae token\", () => pm.expect(b.token).to.be.a(\"string\"));",
+                      "pm.collectionVariables.set(\"token\", b.token);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"email\": \"admin@kromaevents.com\", \"password\": \"Admin123*\" }"
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "D01 · Registrar usuario nuevo → 201",
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.collectionVariables.set(\"sello\", Date.now());",
+                      "pm.collectionVariables.set(\"correoD\", `tarjetad.${pm.collectionVariables.get(\"sello\")}@correo.com`);",
+                      "pm.collectionVariables.set(\"correoD2\", `tarjetad2.${pm.collectionVariables.get(\"sello\")}@correo.com`);"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"devuelve el usuario con su id\", () => pm.expect(b.user.id).to.be.a(\"number\"));",
+                      "pm.collectionVariables.set(\"userIdD\", b.user.id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"email\": \"{{correoD}}\", \"password\": \"Clave12345*\", \"name\": \"Usuario Tarjeta D\" }"
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "D02 · Login del usuario → userTokenD",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"trae token\", () => pm.expect(b.token).to.be.a(\"string\"));",
+                      "pm.collectionVariables.set(\"userTokenD\", b.token);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"email\": \"{{correoD}}\", \"password\": \"Clave12345*\" }"
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "D03 · Registrar un segundo usuario → 201",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"es otro usuario\", () => pm.expect(b.user.id).to.not.eql(pm.collectionVariables.get(\"userIdD\")));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/register",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "register"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"email\": \"{{correoD2}}\", \"password\": \"Clave12345*\", \"name\": \"Otro usuario Tarjeta D\" }"
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "D04 · Login del segundo usuario → otroTokenD",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"trae token\", () => pm.expect(b.token).to.be.a(\"string\"));",
+                      "pm.collectionVariables.set(\"otroTokenD\", b.token);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"email\": \"{{correoD2}}\", \"password\": \"Clave12345*\" }"
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "D05 · Crear evento temporal 1 → eventoD1",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"tiene id\", () => pm.expect(b.id).to.be.a(\"number\"));",
+                      "pm.collectionVariables.set(\"eventoD1\", b.id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"nombre\": \"Evento D1 {{sello}}\", \"fecha\": \"2027-04-10\", \"lugar\": \"Sala Kroma, Quito\", \"capacidad\": 40, \"precio\": 8 }"
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "D06 · Crear evento temporal 2 → eventoD2",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"tiene id\", () => pm.expect(b.id).to.be.a(\"number\"));",
+                      "pm.collectionVariables.set(\"eventoD2\", b.id);"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"nombre\": \"Evento D2 {{sello}}\", \"fecha\": \"2027-05-15\", \"lugar\": \"Teatro Kroma, Quito\", \"capacidad\": 60, \"precio\": 12 }"
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "1 · Agregar (validación en PostgreSQL + índice único)",
+          "item": [
+            {
+              "name": "D07 · Agregar evento 1 con nota → 201 favorito + evento",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"tiene _id de MongoDB\", () => pm.expect(b._id).to.match(/^[0-9a-f]{24}$/));",
+                      "pm.test(\"trae el evento de PostgreSQL\", () => pm.expect(b.evento.id).to.eql(pm.collectionVariables.get(\"eventoD1\")));",
+                      "pm.test(\"la nota se guarda sin espacios sobrantes\", () => pm.expect(b.nota).to.eql(\"Ir con el grupo\"));",
+                      "pm.test(\"userId sale del token, no del body\", () => pm.expect(b.userId).to.eql(pm.collectionVariables.get(\"userIdD\")));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/favoritos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "favoritos"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"eventoId\": {{eventoD1}}, \"nota\": \"  Ir con el grupo  \", \"userId\": 1 }"
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenD}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "D08 · Agregar evento 2 sin nota → 201",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"201\", () => pm.response.to.have.status(201));",
+                      "pm.test(\"trae el evento 2\", () => pm.expect(b.evento.id).to.eql(pm.collectionVariables.get(\"eventoD2\")));",
+                      "pm.test(\"sin nota\", () => pm.expect(b).to.not.have.property(\"nota\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/favoritos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "favoritos"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"eventoId\": {{eventoD2}} }"
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenD}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "D09 · Repetir el evento 1 → 409 ya es favorito",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"409\", () => pm.response.to.have.status(409));",
+                      "pm.test(\"nombra el índice único\", () => pm.expect(b.error).to.include(\"userId, eventoId\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/favoritos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "favoritos"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"eventoId\": {{eventoD1}} }"
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenD}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "D10 · Sin eventoId → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"mensaje\", () => pm.expect(b.error).to.include(\"eventoId es obligatorio\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/favoritos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "favoritos"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"nota\": \"sin evento\" }"
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenD}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "D11 · eventoId no entero → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"mensaje\", () => pm.expect(b.error).to.include(\"entero positivo\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/favoritos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "favoritos"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"eventoId\": \"abc\" }"
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenD}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "D12 · Nota de más de 100 caracteres → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"mensaje\", () => pm.expect(b.error).to.include(\"100 caracteres\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/favoritos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "favoritos"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"eventoId\": {{eventoD1}}, \"nota\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\" }"
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenD}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "D13 · Evento inexistente → 404",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"mensaje\", () => pm.expect(b.error).to.eql(\"Evento no encontrado\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/favoritos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "favoritos"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"eventoId\": 999999999 }"
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenD}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "D14 · Sin token → 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"401\", () => pm.response.to.have.status(401));",
+                      "pm.test(\"mensaje\", () => pm.expect(b.error).to.include(\"falta el token\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/favoritos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "favoritos"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{ \"eventoId\": {{eventoD1}} }"
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "2 · Mis favoritos (una consulta in, sin N+1)",
+          "item": [
+            {
+              "name": "D15 · Mis favoritos → 200 (más recientes primero, con su evento)",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total 2\", () => pm.expect(b.total).to.eql(2));",
+                      "pm.test(\"paginación por defecto\", () => pm.expect([b.page, b.limit, b.pages]).to.eql([1, 10, 1]));",
+                      "pm.test(\"el más reciente primero\", () => pm.expect(b.data.map((f) => f.eventoId)).to.eql([pm.collectionVariables.get(\"eventoD2\"), pm.collectionVariables.get(\"eventoD1\")]));",
+                      "pm.test(\"cada favorito trae su evento\", () => b.data.forEach((f) => pm.expect(f.evento.id).to.eql(f.eventoId)));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/favoritos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "favoritos"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenD}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "D16 · Mis favoritos page=2&limit=1 → 200",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"un elemento: el evento 1\", () => { pm.expect(b.data).to.have.length(1); pm.expect(b.data[0].evento.id).to.eql(pm.collectionVariables.get(\"eventoD1\")); });",
+                      "pm.test(\"pages 2\", () => pm.expect([b.total, b.page, b.limit, b.pages]).to.eql([2, 2, 1, 2]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/favoritos?page=2&limit=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "favoritos"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "2"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "1"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenD}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "D17 · Mis favoritos page=0 → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"mensaje\", () => pm.expect(b.error).to.include(\"page\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/favoritos?page=0",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "favoritos"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "0"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenD}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "D18 · Mis favoritos limit=51 → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"mensaje\", () => pm.expect(b.error).to.include(\"limit\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/favoritos?limit=51",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "favoritos"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "51"
+                    }
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenD}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "D19 · Mis favoritos sin token → 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"401\", () => pm.response.to.have.status(401));",
+                      "pm.test(\"mensaje\", () => pm.expect(b.error).to.include(\"falta el token\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/favoritos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "favoritos"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "D20 · El segundo usuario no ve los favoritos del primero → 200 vacío",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total 0\", () => pm.expect(b.total).to.eql(0));",
+                      "pm.test(\"data vacía\", () => pm.expect(b.data).to.eql([]));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/favoritos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "favoritos"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{otroTokenD}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "3 · Quitar",
+          "item": [
+            {
+              "name": "D21 · El segundo usuario intenta quitar el evento 1 → 404",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"mensaje\", () => pm.expect(b.error).to.include(\"no está en tus favoritos\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/favoritos/{{eventoD1}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "favoritos",
+                    "{{eventoD1}}"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{otroTokenD}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "D22 · Quitar el evento 1 → 204",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"204\", () => pm.response.to.have.status(204));",
+                      "pm.test(\"sin cuerpo\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/favoritos/{{eventoD1}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "favoritos",
+                    "{{eventoD1}}"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenD}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "D23 · Quitar el evento 1 otra vez → 404 no estaba",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"404\", () => pm.response.to.have.status(404));",
+                      "pm.test(\"mensaje\", () => pm.expect(b.error).to.include(\"no está en tus favoritos\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/favoritos/{{eventoD1}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "favoritos",
+                    "{{eventoD1}}"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenD}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "D24 · Quitar con eventoId=abc → 400",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"400\", () => pm.response.to.have.status(400));",
+                      "pm.test(\"mensaje\", () => pm.expect(b.error).to.include(\"entero positivo\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/favoritos/abc",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "favoritos",
+                    "abc"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenD}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "D25 · Quitar sin token → 401",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"401\", () => pm.response.to.have.status(401));",
+                      "pm.test(\"mensaje\", () => pm.expect(b.error).to.include(\"falta el token\"));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/favoritos/{{eventoD2}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "favoritos",
+                    "{{eventoD2}}"
+                  ]
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              }
+            },
+            {
+              "name": "D26 · Mis favoritos después de quitar → solo el evento 2",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total 1\", () => pm.expect(b.total).to.eql(1));",
+                      "pm.test(\"queda el evento 2\", () => pm.expect(b.data[0].eventoId).to.eql(pm.collectionVariables.get(\"eventoD2\")));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/favoritos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "favoritos"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenD}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "4 · Reto y limpieza",
+          "item": [
+            {
+              "name": "D27 · Borrar el evento 2 (reto: también sus favoritos) → 204",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"204\", () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/{{eventoD2}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "{{eventoD2}}"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "D28 · Reto: el favorito del evento borrado ya no aparece → 200 vacío",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const b = pm.response.json();",
+                      "pm.test(\"200\", () => pm.response.to.have.status(200));",
+                      "pm.test(\"total 0\", () => pm.expect(b.total).to.eql(0));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/favoritos",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "favoritos"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{userTokenD}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "name": "D29 · Borrar el evento temporal 1 → 204",
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test(\"204\", () => pm.response.to.have.status(204));"
+                    ]
+                  }
+                }
+              ],
+              "request": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/eventos/{{eventoD1}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "eventos",
+                    "{{eventoD1}}"
+                  ]
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "userTokenD",
+      "value": ""
+    },
+    {
+      "key": "otroTokenD",
+      "value": ""
+    },
+    {
+      "key": "userIdD",
+      "value": ""
+    },
+    {
+      "key": "sello",
+      "value": ""
+    },
+    {
+      "key": "correoD",
+      "value": ""
+    },
+    {
+      "key": "correoD2",
+      "value": ""
+    },
+    {
+      "key": "eventoD1",
+      "value": ""
+    },
+    {
+      "key": "eventoD2",
+      "value": ""
+    }
+  ]
+}
