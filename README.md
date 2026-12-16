@@ -633,6 +633,10 @@ Valores por defecto: `page=1` y `limit=10` (más de 50 responde 400, como en `GE
 - Postman: `postman/G02_TallerU2_D.postman_collection.json`, carpeta «Taller · D · Julio Sánchez», 30 peticiones y 68 aserciones. Crea sus dos usuarios y sus dos eventos y borra los eventos al final, así que pasa varias veces seguidas. Requiere `npm run db:seed` (usuario admin).
 - Automáticas: `tests/favorito.test.js` (`npm test`), con las reglas del servicio (mocks), el 409 del manejador de errores y el índice único contra MongoDB real en la base temporal `kromaevents_test_d`. Esta última parte se omite si Mongo no está levantado.
 
+## Declaración de uso de IA (Taller U2 · Tarjeta D)
+
+- Sánchez Julio: Utilicé Claude Code como herramienta de apoyo para hacer las pruebas y armar la colección de Postman, y para entender cómo funcionan internamente el código y sus procesos, y así desarrollar mi avance.
+
 ## Integrentes
 
 - Bonilla David: Realizo la tarjeta A.
