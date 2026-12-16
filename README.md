@@ -633,12 +633,6 @@ Valores por defecto: `page=1` y `limit=10` (más de 50 responde 400, como en `GE
 - Postman: `postman/G02_TallerU2_D.postman_collection.json`, carpeta «Taller · D · Julio Sánchez», 30 peticiones y 68 aserciones. Crea sus dos usuarios y sus dos eventos y borra los eventos al final, así que pasa varias veces seguidas. Requiere `npm run db:seed` (usuario admin).
 - Automáticas: `tests/favorito.test.js` (`npm test`), con las reglas del servicio (mocks), el 409 del manejador de errores y el índice único contra MongoDB real en la base temporal `kromaevents_test_d`. Esta última parte se omite si Mongo no está levantado.
 
-## Declaración de uso de IA (Taller U2 · Tarjeta D)
-
-- Herramienta usada: Claude (Anthropic).
-- Para qué la usé: para entender lo que pedía la tarjeta, como apoyo en el código de las capas (modelo, repositorio, servicio, controlador y rutas), en las pruebas y en esta documentación.
-- Qué verifiqué o corregí yo: ejecuté la colección de Postman y `npm test`, y revisé que el 409 lo dé el índice único y que la validación en PostgreSQL vaya antes de escribir en MongoDB.
-
 ## Integrentes
 
 - Bonilla David: Realizo la tarjeta A.
